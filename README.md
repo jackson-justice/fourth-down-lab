@@ -25,3 +25,12 @@ The second command should print a path ending in `src/fourth_down/__init__.py`. 
 | `tests/` | Tests for reusable code. |
 
 Commit processed datasets only when their sources permit redistribution. Keep restricted PFF inputs and restricted derivatives local under `data/raw/`.
+
+## Project planning and documentation
+
+Internal planning and course reference materials live in `docs/`, separate from the future Quarto website.
+
+- [Original submitted proposal](docs/proposal.md)
+- [Official STAT 386 final project description (PDF)](docs/project-description.pdf)
+- [Consultation notes with Dr. Kerby](docs/meeting-notes.md)
+- [December 4 progress update](docs/progress-update.md)
