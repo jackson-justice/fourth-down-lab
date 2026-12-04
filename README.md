@@ -1,2 +1,27 @@
 # fourth-down-lab
-NFL fourth-down decision analysis and predictive modeling using PFF and nflverse data.
+
+BYU STAT 386 final project by Jackson Justice and Bryson Evans. We’re studying NFL fourth-down decisions using PFF play-by-play data from the 2023–2025 seasons and team-strength metrics built from nflverse data.
+
+## Setup
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run these commands from the repository root. The project defaults to Python 3.12.
+
+```sh
+uv sync --locked
+uv run --locked python -c "import fourth_down; print(fourth_down.__file__)"
+```
+
+The second command should print a path ending in `src/fourth_down/__init__.py`. Use `uv add` to add dependencies as the project needs them, and commit `pyproject.toml` and `uv.lock` together when dependencies change.
+
+## Repository structure
+
+| Path | Contents |
+| --- | --- |
+| `data/raw/` | Local source files, including restricted PFF exports. Git ignores the contents. |
+| `data/processed/` | Cleaned datasets and derived metrics that can be shared. |
+| `scripts/acquisition/` | Scripts for obtaining source data, including nflverse inputs. |
+| `notebooks/` | Exploratory data analysis. |
+| `src/fourth_down/` | Reusable Python code, including team-strength calculations as they develop. |
+| `tests/` | Tests for reusable code. |
+
+Commit processed datasets only when their sources permit redistribution. Keep restricted PFF inputs and restricted derivatives local under `data/raw/`.
