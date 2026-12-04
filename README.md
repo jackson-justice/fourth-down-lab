@@ -6,7 +6,7 @@ BYU STAT 386 final project by Jackson Justice and Bryson Evans. We’re studying
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run these commands from the repository root. The project defaults to Python 3.12.
 
-```sh
+``` sh
 uv sync --locked
 uv run --locked python -c "import fourth_down; print(fourth_down.__file__)"
 ```
@@ -16,7 +16,7 @@ The second command should print a path ending in `src/fourth_down/__init__.py`. 
 ## Repository structure
 
 | Path | Contents |
-| --- | --- |
+|------------------------------------|------------------------------------|
 | `data/raw/` | Local source files, including restricted PFF exports. Git ignores the contents. |
 | `data/processed/` | Cleaned datasets and derived metrics that can be shared. |
 | `scripts/acquisition/` | Scripts for obtaining source data, including nflverse inputs. |
@@ -25,6 +25,16 @@ The second command should print a path ending in `src/fourth_down/__init__.py`. 
 | `tests/` | Tests for reusable code. |
 
 Commit processed datasets only when their sources permit redistribution. Keep restricted PFF inputs and restricted derivatives local under `data/raw/`.
+
+## Team strength
+
+From the repository root, run `uv run --locked python scripts/acquisition/build_team_strength.py` to build `data/processed/team_strength.csv`.
+
+The table has one row per `season`, `week`, and nflverse `team` for the 2023–2025 regular seasons, including bye weeks. Offensive EPA per play averages EPA on the team's runs and passes. Defensive EPA allowed per play averages EPA on opponents' runs and passes against the team.
+
+Week 1 starts with each team's EPA per play from the previous regular season. For each rating, the calculation scales last season's total EPA and eligible play count to two average games for that team. It then adds plays from completed weeks of the current season and divides the combined EPA by the combined play count. The prior's weight falls as current-season plays accumulate. The 2022 nflverse data supplies the 2023 baseline.
+
+Source data comes from the [nflverse play-by-play release](https://github.com/nflverse/nflverse-data/releases/tag/pbp) under [CC BY 4.0](https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md). The table aggregates those plays into pregame team ratings.
 
 ## Project planning and documentation
 
