@@ -32,3 +32,6 @@ dist/
 # Local source data
 /data/raw/*
 !/data/raw/.gitkeep
+
+# Rebuildable join of the two processed inputs
+/data/processed/fourth_down_with_team_strength.csv

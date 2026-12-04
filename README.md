@@ -36,6 +36,12 @@ Week 1 starts with each team's EPA per play from the previous regular season. Fo
 
 Source data comes from the [nflverse play-by-play release](https://github.com/nflverse/nflverse-data/releases/tag/pbp) under [CC BY 4.0](https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md). The table aggregates those plays into pregame team ratings.
 
+## Join fourth-down plays with team strength
+
+From the repository root, run `uv run --locked python -m fourth_down.join_team_strength`. This reads `data_complete.csv` and `team_strength.csv` in `data/processed/` and writes `fourth_down_with_team_strength.csv` there. The generated CSV stays local and can be rebuilt from the tracked inputs.
+
+The join keeps regular-season plays and adds the offense's EPA per play and the opposing defense's EPA allowed per play. It matches on season, week, and team after normalizing zero-padded weeks and PFF's team codes for Arizona, Baltimore, Cleveland, and Houston. It preserves the original play fields in the output.
+
 ## Project planning and documentation
 
 Internal planning and course reference materials live in `docs/`, separate from the future Quarto website.
