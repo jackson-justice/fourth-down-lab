@@ -42,6 +42,18 @@ From the repository root, run `uv run --locked python -m fourth_down.join_team_s
 
 The join keeps regular-season plays and adds the offense's EPA per play and the opposing defense's EPA allowed per play. It matches on season, week, and team after normalizing zero-padded weeks and PFF's team codes for Arizona, Baltimore, Cleveland, and Houston. It preserves the original play fields in the output.
 
+## Streamlit prototype
+
+From the repository root, build the joined dataset and launch the app.
+
+```sh
+uv sync --locked
+uv run --locked python -m fourth_down.join_team_strength
+uv run --locked streamlit run streamlit_app.py
+```
+
+Filter by season or offense to see how often teams went for it at different distances. The prototype uses regular-season plays with no recorded penalty. Hover over the bars or open the counts table to see the sample sizes. Keep the terminal running while you use the app and press Ctrl+C there to stop it.
+
 ## Project planning and documentation
 
 Internal planning and course reference materials live in `docs/`, separate from the future Quarto website.
