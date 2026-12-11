@@ -7,8 +7,11 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
 
-from fourth_down.team_strength import TeamStrength, summarize_season, weekly_team_strength
-
+from fourth_down.team_strength import (
+    TeamStrength,
+    summarize_season,
+    weekly_team_strength,
+)
 
 FIRST_SEASON = 2023
 LAST_SEASON = 2025

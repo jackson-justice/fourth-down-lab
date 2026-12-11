@@ -6,12 +6,14 @@ from math import isfinite
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from fourth_down.team_strength import (
+    DEFENSIVE_EPA,
+    NON_REGULAR_WEEKS,
+    OFFENSIVE_EPA,
+    PFF_TEAM_CODES,
+)
 
 PROCESSED_DATA = Path("data/processed")
-PFF_TEAM_CODES = {"ARZ": "ARI", "BLT": "BAL", "CLV": "CLE", "HST": "HOU"}
-NON_REGULAR_WEEKS = {"P1", "P2", "P3", "P4", "WC", "DP", "CC", "SB"}
-OFFENSIVE_EPA = "offensive_epa_per_play"
-DEFENSIVE_EPA = "defensive_epa_allowed_per_play"
 
 
 def attach_team_strength(
