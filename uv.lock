@@ -204,6 +204,7 @@ source = { editable = "." }
 dependencies = [
     { name = "pandas" },
     { name = "plotly" },
+    { name = "pyarrow" },
     { name = "streamlit" },
 ]
 
@@ -211,6 +212,7 @@ dependencies = [
 requires-dist = [
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "plotly", specifier = ">=7.2.0" },
+    { name = "pyarrow", specifier = ">=26.0.1" },
     { name = "streamlit", specifier = ">=1.68.0" },
 ]
 

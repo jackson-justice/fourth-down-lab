@@ -1,6 +1,6 @@
 # fourth-down-lab
 
-BYU STAT 386 final project by Jackson Justice and Bryson Evans. We’re studying NFL fourth-down decisions using PFF play-by-play data from the 2023–2025 seasons and team-strength metrics built from nflverse data.
+BYU STAT 386 final project by Jackson Justice and Bryson Evans. We study NFL fourth-down decisions in the 2023–2025 regular seasons using nflverse play-by-play and pregame team ratings. We use PFF for a local crosswalk audit.
 
 ## Setup
 
@@ -42,17 +42,25 @@ From the repository root, run `uv run --locked python -m fourth_down.join_team_s
 
 The join keeps regular-season plays and adds the offense's EPA per play and the opposing defense's EPA allowed per play. It matches on season, week, and team after normalizing zero-padded weeks and PFF's team codes for Arizona, Baltimore, Cleveland, and Houston. It preserves the original play fields in the output.
 
-## Streamlit prototype
-
-From the repository root, build the joined dataset and launch the app.
+## Build the modeling dataset
 
 ```sh
 uv sync --locked
-uv run --locked python -m fourth_down.join_team_strength
+uv run --locked python scripts/acquisition/build_modeling_data.py
+```
+
+The build caches the public 2023–2025 nflverse play-by-play files and writes `data/processed/fourth_down_modeling.parquet`. It includes the three historical actions, verified conversion labels, observed EPA, and an explicit set of pre-play features. See the [data dictionary, source hashes, and optional local PFF crosswalk](docs/modeling-data.md).
+
+## Streamlit app
+
+Launch the app from the repository root. It reads the [prepared nflverse dataset](data/processed/fourth_down_modeling.parquet). The build command above regenerates that file from nflverse when needed.
+
+```sh
+uv sync --locked
 uv run --locked streamlit run streamlit_app.py
 ```
 
-Filter by season or offense to see how often teams went for it at different distances. The prototype uses regular-season plays with no recorded penalty. Hover over the bars or open the counts table to see the sample sizes. Keep the terminal running while you use the app and press Ctrl+C there to stop it.
+Filter by season, offense, or field position to compare go-for-it and conversion rates. The app uses 2023–2024 regular-season plays while 2025 is reserved for final evaluation. Hover over a bar or open the counts table to see the numerator and denominator. Press Ctrl+C in the terminal to stop the app.
 
 ## Project planning and documentation
 
@@ -62,3 +70,4 @@ Internal planning and course reference materials live in `docs/`, separate from 
 - [Official STAT 386 final project description (PDF)](docs/project-description.pdf)
 - [Consultation notes with Dr. Kerby](docs/meeting-notes.md)
 - [December 4 progress update](docs/progress-update.md)
+- [Revised implementation plan](docs/implementation-plan.md)

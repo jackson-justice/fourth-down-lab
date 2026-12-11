@@ -2,7 +2,6 @@ import unittest
 
 from fourth_down.join_team_strength import attach_team_strength
 
-
 RATINGS = [
     {
         "season": "2023",
