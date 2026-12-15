@@ -1,0 +1,136 @@
+---
+title: "Tutorial: analyze a fourth down with the fourth_down package"
+---
+
+This tutorial walks a new user from installation to a complete fourth-down analysis: load the data, summarize historical decisions with correct denominators, fit the outcome models, and compare the expected points of going for it, kicking, and punting in one situation. Every code cell below runs when the website is built, so the output you see is real.
+
+## 1. Install
+
+You need [Git](https://git-scm.com/) and [uv](https://docs.astral.sh/uv/getting-started/installation/). uv installs Python 3.12 and the locked dependencies for you.
+
+```sh
+git clone https://github.com/jackson-justice/fourth-down-lab.git
+cd fourth-down-lab
+uv sync --locked
+```
+
+`uv sync` installs the `fourth_down` package in editable mode, so `import fourth_down` works in any `uv run` command or in a notebook using the project's `.venv` kernel. Run the code below from the repository root with `uv run python`, or paste it into a notebook.
+
+## 2. Load the data
+
+`load_modeling_data()` reads the prepared dataset that ships with the repository, one row per eligible fourth-down snap. Pass `seasons=` to restrict rows. If the file is not in your working directory, the function downloads the published copy from GitHub.
+
+```{python}
+from fourth_down import load_modeling_data
+
+plays = load_modeling_data()
+print(plays.shape)
+plays[["game_id", "posteam", "ydstogo", "yardline_100", "score_differential", "decision", "converted"]].head()
+```
+
+Field position uses one convention everywhere: `yardline_100` is the distance to the **opponent's** goal line. Two helpers convert to sideline language.
+
+```{python}
+from fourth_down import field_position_to_yardline_100, yardline_100_to_field_position
+
+print(field_position_to_yardline_100("own", 35))   # your own 35-yard line
+print(yardline_100_to_field_position(35))           # 35 yards from the opponent's goal
+```
+
+## 3. Summarize decisions with the right denominators
+
+A go-for-it rate divides attempts by **all** fourth downs; a conversion rate divides conversions by **attempts only**. `summarize_decision_rates` computes both for any grouping columns.
+
+```{python}
+from fourth_down import summarize_decision_rates, wilson_interval
+
+short = plays.loc[plays["ydstogo"].le(4)]
+summary = summarize_decision_rates(short, "ydstogo")
+summary["conversion_low"], summary["conversion_high"] = wilson_interval(summary["conversions"], summary["attempts"])
+summary.round(3)
+```
+
+Teams went for it on about 71% of fourth-and-1 plays but about 42% of fourth-and-2 plays, while conversion rates among actual attempts fell much less. Section 5 asks whether expected points explain that gap.
+
+## 4. Fit the outcome models
+
+`fit_outcome_models` fits the frozen model choices on regulation plays from the seasons you pass. Here we train on 2023–2024 so 2025 stays out of sample.
+
+```{python}
+from fourth_down import fit_outcome_models
+
+models = fit_outcome_models(plays, seasons=(2023, 2024))
+sorted(models.models)
+```
+
+The bundle holds a conversion model, a field-goal model, a punt-landing model, five expected-EPA models (one per outcome), and a model of what coaches historically chose.
+
+## 5. Score a situation
+
+Describe the game state with `Situation`, which validates the inputs and derives model features. Here it is fourth-and-2 from the opponent's 38, tied, with 6:30 left in the third quarter.
+
+```{python}
+from fourth_down import Situation, predict_actions, recommend
+
+situation = Situation(
+    ydstogo=2,
+    yardline_100=field_position_to_yardline_100("opp", 38),
+    qtr=3,
+    quarter_seconds_remaining=390,
+    score_differential=0,
+)
+frame = situation.to_frame()
+prediction = predict_actions(models, frame).iloc[0]
+prediction[[
+    "conversion_probability", "fg_probability", "punt_spot",
+    "epa_go_for_it", "epa_field_goal", "epa_punt", "go_breakeven_probability",
+]].round(3)
+```
+
+```{python}
+result = recommend(models, frame.iloc[0], prediction)
+print("Recommended:", result["action"], f"(margin {result['margin']:.2f} expected points)")
+print("Comparable historical attempts:", result["support"])
+for note in result["notes"]:
+    print("-", note)
+```
+
+How to read this:
+
+- `epa_*` values are **expected points added** from the offense's point of view. The option with the highest value leaves the offense best off on average.
+- `go_breakeven_probability` is the conversion probability at which going for it ties the best kick. When the model's conversion probability is well above it, going for it is favored.
+- `recommend` abstains when an option has fewer than 10 comparable historical attempts, and it adds a note when expected points are a weak guide (late, close games and garbage time).
+
+Invalid situations are rejected with a clear message rather than producing a number:
+
+```{python}
+print(Situation(ydstogo=8, yardline_100=5, qtr=2, quarter_seconds_remaining=60, score_differential=0).problems())
+```
+
+## 6. Visualize the situation
+
+`football_field_figure` draws the field with the offense moving left to right, the line of scrimmage (blue), the line to gain (yellow), and the predicted punt spot with an 80% range.
+
+```{python}
+from fourth_down import football_field_figure
+
+football_field_figure(
+    situation.yardline_100,
+    situation.ydstogo,
+    punt_spot=prediction["punt_spot"],
+    punt_range=(prediction["punt_spot_p10"], prediction["punt_spot_p90"]),
+)
+```
+
+## 7. Check the models on held-out data
+
+`compare_candidates` refits the candidate models on one set of seasons and scores them on another. This reproduces the 2025 holdout check for the conversion and field-goal models.
+
+```{python}
+from fourth_down import compare_candidates
+
+holdout = compare_candidates(plays, train_seasons=(2023, 2024), eval_seasons=(2025,), models=["conversion", "field_goal"])
+holdout[["model", "candidate", "n", "log_loss", "brier", "roc_auc"]].round(3)
+```
+
+Each logistic model beats its base-rate baseline on log loss and Brier score. The [technical report](report.qmd) covers calibration and the remaining models, and the [package reference](reference.qmd) documents every function used here.

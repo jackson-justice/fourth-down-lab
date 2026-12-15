@@ -1,0 +1,31 @@
+---
+title: "Fourth Down Lab"
+subtitle: "How NFL teams decide on fourth down, and what expected points say they should do"
+toc: false
+---
+
+NFL coaches face a fourth down on nearly every drive that stalls. They can **go for it**, **kick a field goal**, or **punt**. We built a custom dataset of every eligible fourth down from the 2023–2025 NFL regular seasons, explored how those decisions depend on the game situation, and turned the results into a sideline decision-support app designed for a tablet.
+
+[Launch the decision assistant](https://fourth-down-lab.streamlit.app){.app-button}
+[Read the technical report](report.qmd){.app-button .secondary}
+[GitHub repository](https://github.com/jackson-justice/fourth-down-lab){.app-button .secondary}
+
+## Research questions
+
+1. How do NFL fourth-down decisions change with yards to gain, field position, score, quarter, and team?
+2. Which teams go for it more often than others in comparable situations?
+3. How do fourth-down conversion rates differ across situations?
+
+## What is on this site
+
+| Page | What you will find |
+|---|---|
+| [Technical report](report.qmd) | Data construction, exploratory analysis, outcome models and validation, RF-PHATE decision map, conclusions, limitations, contributions, and AI disclosure. |
+| [Tutorial](tutorial.qmd) | Install the `fourth_down` package, load the data, summarize decisions, and score a fourth-down situation. The code runs every time the site is built. |
+| [Package reference](reference.qmd) | The public functions, their arguments, return values, and assumptions. |
+| [Data](data.qmd) | Download links, sources, collection dates, reproduction commands, and the data dictionary. |
+| [Streamlit app](https://fourth-down-lab.streamlit.app) | Decision assistant with a football-field view, historical explorer, team aggressiveness, and the RF-PHATE map. |
+
+## Team
+
+Jackson Justice and Bryson Evans, Brigham Young University, STAT 386 (Fall 2026).

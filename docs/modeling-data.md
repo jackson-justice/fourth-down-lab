@@ -1,5 +1,7 @@
 # Fourth-down modeling dataset
 
+The published data dictionary is `website/data.qmd`; this file records build provenance.
+
 The unit of observation is an eligible fourth-down snap in a 2023–2025 NFL regular-season game. The build uses nflverse play-by-play records and the repository's pregame EPA ratings. The optional PFF crosswalk audits source agreement and remains local. The public build uses the same eligibility rules and produces the same analysis rows with or without that audit.
 
 ## Reproduce the build
@@ -13,7 +15,7 @@ uv run --locked python scripts/acquisition/build_modeling_data.py
 
 The script downloads missing nflverse snapshots to `data/raw/`, reuses local copies on subsequent runs, and writes `data/processed/fourth_down_modeling.parquet`. The tracked `team_strength.csv` uses prior-season and completed-week nflverse records. See the [team-strength method and rebuild command](../README.md#team-strength). The play-by-play snapshots were retrieved December 10, 2026. The release assets can be revised upstream. Compare the hashes printed by the build to identify the inputs used here. [nflverse PBP release](https://github.com/nflverse/nflverse-data/releases/tag/pbp), [source license](https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md), and [field definitions](https://nflfastr.com/reference/fast_scraper.html).
 
-The app reads the [prepared Parquet snapshot](../data/processed/fourth_down_modeling.parquet) directly. The snapshot's SHA-256 is `19935b02935e0f410ac475ed8b827064b61b2a1a7ef97178b2af8bc2766cfc2e`.
+The app reads the [prepared Parquet snapshot](../data/processed/fourth_down_modeling.parquet) directly. The snapshot's SHA-256 is `569261e1cafaac4ffedb89b229b2e6dedc2870c31d7e7d5abdb31c37cac4cf78`.
 
 | Build input | SHA-256 |
 | --- | --- |
@@ -66,6 +68,8 @@ The action flags agree with the play-type classification throughout the retained
 | `offensive_epa_per_play`, `defensive_epa_allowed_per_play` | Pregame offense and opponent defense ratings, in points per run or pass, through the preceding completed week and with the prior-season prior. |
 | `decision` | Historical action (`go_for_it`, `punt`, or `field_goal`). |
 | `converted` | Nullable integer. `1` for a converted go-for-it play and `0` for a failed attempt. |
+| `fg_made` | Nullable integer. `1` for a made field goal, `0` for missed or blocked; null otherwise. |
+| `punt_result`, `punt_receiving_yardline_100` | Punt result from the next snap in the same half (`opponent_ball`, `return_touchdown`, `punting_team_ball`, `half_ended`) and the receiving team's `yardline_100` at its first snap. Added December 15, 2026. |
 | `observed_epa` | nflverse EPA for the action taken, from the offense's perspective. Use as an outcome when evaluating action value. |
 
 Use `from fourth_down import PRE_PLAY_FEATURES` to select the twelve eligible predictors. Identifiers, team codes, dates, decisions, conversion, and observed EPA sit outside this feature list. See the [validation and modeling plan](implementation-plan.md#temporal-validation).

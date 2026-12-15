@@ -1,0 +1,42 @@
+project:
+  type: website
+  output-dir: _site
+  execute-dir: project
+
+website:
+  title: "Fourth Down Lab"
+  site-url: https://jackson-justice.github.io/fourth-down-lab/
+  repo-url: https://github.com/jackson-justice/fourth-down-lab
+  page-navigation: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: report.qmd
+        text: Technical report
+      - href: tutorial.qmd
+        text: Tutorial
+      - href: reference.qmd
+        text: Package reference
+      - href: data.qmd
+        text: Data
+    right:
+      - text: "Launch the app"
+        icon: rocket-takeoff
+        href: https://fourth-down-lab.streamlit.app
+      - icon: github
+        href: https://github.com/jackson-justice/fourth-down-lab
+        aria-label: GitHub repository
+  page-footer:
+    center: "BYU STAT 386 final project · Jackson Justice and Bryson Evans · Data: nflverse (CC BY 4.0)"
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    css: styles.css
+    code-copy: true
+
+execute:
+  warning: false
+  freeze: false

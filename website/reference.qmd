@@ -1,0 +1,194 @@
+---
+title: "Package reference: fourth_down"
+---
+
+`fourth_down` is the installable Python package in this repository (`src/fourth_down/`). The analysis scripts, the Streamlit app, this website, and the tests all import it. Install it with `uv sync --locked` from the repository root (see the [tutorial](tutorial.qmd)), then `import fourth_down`.
+
+Every function below is importable from the top level, for example `from fourth_down import fit_outcome_models`.
+
+**Conventions used throughout**
+
+- `yardline_100` is yards from the line of scrimmage to the **opponent's** goal line (75 = own 25, 25 = opponent 25), matching nflverse.
+- EPA (expected points added) is from the offense's perspective, in points.
+- "Plays" or "the modeling dataset" means a DataFrame with the columns in the [data dictionary](data.qmd#data-dictionary-fourth_down_modeling.parquet).
+- Model fitting uses regulation plays outside garbage time (`model_cohort`).
+
+| Task | Functions |
+|---|---|
+| Load and prepare data | `load_modeling_data`, `prepare_modeling_data`, `PRE_PLAY_FEATURES`, `audit_pff_crosswalk` |
+| Field position and situations | `field_position_to_yardline_100`, `yardline_100_to_field_position`, `Situation`, `add_model_features`, `model_cohort` |
+| Historical summaries | `summarize_decision_rates`, `group_field_position`, `wilson_interval`, `team_go_over_expected` |
+| Models and predictions | `fit_outcome_models`, `FourthDownModels`, `predict_actions`, `recommend`, `support_counts` |
+| Evaluation | `compare_candidates`, `probability_metrics`, `calibration_table`, `evaluate_action_values` |
+| Visualization | `football_field_figure` |
+
+## Load and prepare data
+
+### `load_modeling_data(path=None, seasons=None)`
+
+Load the analysis dataset (one row per eligible fourth-down snap).
+
+- **path** (`str | Path | None`): local file or URL. If omitted, searches the current directory and its parents for `data/processed/fourth_down_modeling.parquet`, then falls back to the copy on GitHub.
+- **seasons** (iterable of `int`, optional): keep only these seasons.
+- **Returns** `pandas.DataFrame`.
+
+```python
+plays = load_modeling_data(seasons=(2023, 2024))
+```
+
+### `prepare_modeling_data(pbp, ratings)`
+
+Build the analysis dataset from raw nflverse play-by-play rows and the team-strength table. This is what `scripts/acquisition/build_modeling_data.py` calls.
+
+- **pbp** (`DataFrame`): every regular-season play of the relevant games (not only fourth downs), because the punt landing spot is read from the next snap. Needs the columns in `fourth_down.modeling_data.PBP_COLUMNS`.
+- **ratings** (`DataFrame`): `season`, `week`, `team`, `offensive_epa_per_play`, `defensive_epa_allowed_per_play`.
+- **Returns** one row per clean executed fourth-down decision, sorted by season and play key.
+- **Assumptions and checks**: keeps runs, passes, punts, and field goals without penalties, deleted plays, or aborted snaps, minus five reviewed exclusions. Raises `ValueError` if action flags disagree with play type, conversion flags are contradictory, a field goal lacks a result, or any pre-snap feature or rating is missing.
+
+### `PRE_PLAY_FEATURES`
+
+Tuple of the twelve columns known before the snap: distance, field position, goal-to-go, quarter, clocks, score, timeouts, home field, and both team ratings. Outcome columns (`decision`, `converted`, `fg_made`, `punt_*`, `observed_epa`) are deliberately excluded.
+
+### `audit_pff_crosswalk(pff, pbp)`
+
+Optional local audit that matches restricted PFF rows to nflverse by game and GSIS play ID and reports disagreements. **Returns** a DataFrame that can contain restricted PFF identifiers; keep it out of public releases.
+
+## Field position and situations
+
+### `field_position_to_yardline_100(side, yard_line)`
+
+Convert sideline language to the package convention. **side** is `"own"` or `"opp"`; **yard_line** is 1–50. **Returns** `int`. Raises `ValueError` for invalid inputs.
+
+```python
+field_position_to_yardline_100("own", 25)   # 75
+```
+
+### `yardline_100_to_field_position(yardline_100)`
+
+Inverse of the above. **Returns** `"Own 25"`, `"Opp 25"`, or `"Midfield"`.
+
+### `Situation(ydstogo, yardline_100, qtr, quarter_seconds_remaining, score_differential, ...)`
+
+Dataclass describing one fourth down entered by a user. Optional fields: `posteam_timeouts_remaining` and `defteam_timeouts_remaining` (default 3), `offense_is_home` (1), `offensive_epa_per_play` and `defensive_epa_allowed_per_play` (0.0, roughly league average).
+
+- `.problems()` returns a list of readable reasons the situation is impossible or unsupported (yards to gain beyond the goal line, overtime, clock outside 0–900 seconds, and so on). An empty list means it is valid.
+- `.to_frame()` returns a one-row DataFrame with all pre-snap and derived features, ready for `predict_actions`. Raises `ValueError` if `problems()` is not empty.
+
+### `add_model_features(plays)`
+
+Return a copy with `half_seconds_remaining` and `kick_distance` (`yardline_100 + 17`).
+
+### `model_cohort(plays, exclude_garbage_time=True)`
+
+Keep quarters 1–4 and, by default, drop garbage time (offense trailing by 17+ with five minutes or less left). Adds derived features. **Returns** `DataFrame`.
+
+## Historical summaries
+
+### `summarize_decision_rates(plays, *groups)`
+
+Count plays, go-for-it attempts, and conversions within the grouping columns.
+
+- **Returns** a DataFrame indexed by the groups with `plays`, `attempts`, `conversions`, `go_rate` (attempts ÷ plays), and `conversion_rate` (conversions ÷ attempts, missing when a group has no attempts).
+
+```python
+summarize_decision_rates(plays, "season", "ydstogo")
+```
+
+### `group_field_position(yardline_100)`
+
+Bin a `yardline_100` Series into four field-position bands (opponent 1–20, opponent 21–40, midfield from own 40 to opponent 41, own 1–39). **Returns** a categorical Series.
+
+### `wilson_interval(successes, trials, z=1.96)`
+
+Wilson score interval for proportions. Accepts scalars or arrays. **Returns** `(lower, upper)` arrays, missing where `trials` is 0. Assumes independent trials, so intervals are somewhat narrow when plays cluster within games.
+
+### `team_go_over_expected(plays, go_probability, team="posteam")`
+
+Compare each team's attempts with those expected from a league-typical go probability for each play.
+
+- **go_probability**: array aligned with `plays`, for example `p_go_for_it` from `fourth_down.models.out_of_season_decision_probabilities(plays)`.
+- **Returns** one row per team with `plays`, `attempts`, `expected_attempts`, `go_rate`, `expected_rate`, `go_over_expected_pp`, and `standard_error_pp`, sorted from most to least aggressive. Positive values mean more aggressive than comparable situations predict; they do not show whether the decisions were good.
+
+## Models and predictions
+
+### `fit_outcome_models(plays, seasons=(2023, 2024), selection=None, seed=42)`
+
+Fit the frozen model choices (`fourth_down.models.SELECTED_MODELS`) on the regulation cohort from `seasons`.
+
+- **Returns** a `FourthDownModels` bundle with:
+  - `models`: fitted scikit-learn pipelines for `conversion`, `field_goal`, `punt_spot`, `decision`, and the EPA components `go_success`, `go_failure`, `fg_made`, `fg_missed`, and `punt`.
+  - `training`: the training rows used for support counts.
+  - `punt_residual_quantiles`: the 10th, 50th, and 90th percentile residuals for punt ranges.
+  - `max_kick_distance`: the longest field goal attempted in training.
+- The default seasons keep 2025 out of sample. The app refits on 2023–2025 after evaluation.
+
+### `predict_actions(bundle, situations)`
+
+Predict outcomes and expected EPA for each row.
+
+- **situations**: DataFrame with pre-snap and derived features (from `Situation.to_frame()` or `model_cohort`).
+- **Returns** one row per situation:
+  - `conversion_probability` and `fg_probability` (missing beyond the longest kick in training)
+  - `punt_spot`, `punt_spot_p10`, and `punt_spot_p90`: the receiving team's `yardline_100`
+  - `epa_go_for_it` = p × `epa_go_success` + (1 − p) × `epa_go_failure`
+  - `epa_field_goal` = q × `epa_fg_made` + (1 − q) × `epa_fg_missed`
+  - `epa_punt`: average realized punt EPA, which already averages over touchbacks, returns, and blocks
+  - `go_breakeven_probability`
+  - `historical_<action>_share`: what a league-typical coach historically chose
+- **Assumption**: EPA for an outcome is learned only from plays where that action was chosen, so values for rarely chosen actions are extrapolations. Check `support_counts`.
+
+### `recommend(bundle, situation_row, prediction)`
+
+Turn one prediction into a recommendation with caveats.
+
+- **Returns** a `dict` with:
+  - `action`: `"go_for_it"`, `"field_goal"`, `"punt"`, or `None` when evidence is insufficient
+  - `margin`: expected points over the next-best supported option
+  - `support` and `supported`: comparable attempt counts and the actions that have enough of them
+  - `notes`: a list of readable caveats
+- **Rules**: an action needs at least 10 comparable historical attempts. There is no recommendation in garbage time or when going for it is unsupported. A margin under 0.2 points is flagged as a toss-up, and late one-score games get a win-probability warning.
+
+### `support_counts(training, yardline_100, ydstogo)`
+
+Count comparable historical attempts. Go for it counts attempts within 10 yards of field position and a similar distance. Kicks count attempts within 5 yards. **Returns** a `dict`.
+
+## Evaluation
+
+### `compare_candidates(plays, train_seasons=(2023,), eval_seasons=(2024,), models=None, seed=42)`
+
+Fit every candidate model on `train_seasons` and score it on `eval_seasons`. **Returns** a long DataFrame with one row per model and candidate:
+
+- **Binary outcomes**: log loss, Brier score, ROC-AUC, observed and mean predicted rates
+- **Regressions**: MAE, RMSE, and R²
+- **Decision model**: log loss and accuracy
+
+Use the defaults for model selection and `(2023, 2024)` → `(2025,)` for the final check.
+
+### `probability_metrics(y_true, probability)`
+
+Log loss, Brier score, ROC-AUC, sample size, and observed vs. mean predicted rate for a binary outcome. **Returns** a `dict`.
+
+### `calibration_table(y_true, probability, n_bins=10)`
+
+Quantile-binned mean predicted probability vs. observed rate with binomial standard errors. **Returns** a `DataFrame`.
+
+### `evaluate_action_values(bundle, plays)`
+
+For each action, compare predicted EPA of the action actually taken with realized EPA, against a mean-only baseline. Only the factual action can be checked, because outcomes of untaken actions are never observed.
+
+## Visualization
+
+### `football_field_figure(yardline_100, ydstogo, punt_spot=None, punt_range=None, offense="Offense", defense="Defense", height=230)`
+
+Plotly field diagram with the offense moving left to right. It shows end zones, yard lines, the ball, the line of scrimmage, the line to gain, and optionally the predicted punt spot and range (receiving team's `yardline_100`). **Returns** a `plotly.graph_objects.Figure`.
+
+## Command-line scripts
+
+| Script | Purpose |
+|---|---|
+| `scripts/acquisition/build_team_strength.py` | Rebuild `team_strength.csv` from nflverse 2022–2025. |
+| `scripts/acquisition/build_modeling_data.py` | Download nflverse snapshots and build the analysis dataset (`--pff` runs the optional local audit). |
+| `scripts/analysis/compare_short_yardage.py` | Fourth-and-1 vs. fourth-and-2 comparison with game-bootstrap intervals (2023–2024). |
+| `scripts/analysis/model_conversion_probability.py` | Bryson's original tuned random-forest conversion experiment. |
+| `scripts/analysis/evaluate_models.py` | Model selection on 2024 and the frozen 2025 evaluation; writes `results/`. |
+| `scripts/analysis/run_rfphate.py` | RF-PHATE embedding (optional `rfphate` dependency group). |

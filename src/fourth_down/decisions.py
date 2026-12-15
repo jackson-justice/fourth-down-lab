@@ -71,13 +71,16 @@ def summarize_go_for_it(plays: pd.DataFrame) -> pd.DataFrame:
 def load_modeling_data(path=None, seasons=None) -> pd.DataFrame:
     """Load the fourth-down analysis dataset (one row per eligible fourth-down snap).
 
-    ``path`` may be a local file or URL. When omitted, the function reads
-    ``data/processed/fourth_down_modeling.parquet`` under the current directory
-    and falls back to the copy published in the project's GitHub repository.
+    ``path`` may be a local file or URL. When omitted, the function looks for
+    ``data/processed/fourth_down_modeling.parquet`` in the current directory and
+    its parents (so it works anywhere inside a clone) and otherwise downloads the
+    copy published in the project's GitHub repository.
     ``seasons`` optionally restricts rows, for example ``(2023, 2024)``.
     """
     if path is None:
-        path = DATA_FILE if DATA_FILE.is_file() else DATA_URL
+        here = Path.cwd()
+        local = [base / DATA_FILE for base in (here, *here.parents) if (base / DATA_FILE).is_file()]
+        path = local[0] if local else DATA_URL
     plays = pd.read_parquet(path)
     if seasons is not None:
         plays = plays.loc[plays["season"].isin(tuple(seasons))].reset_index(drop=True)

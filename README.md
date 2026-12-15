@@ -1,73 +1,144 @@
-# fourth-down-lab
+# Fourth Down Lab
 
-BYU STAT 386 final project by Jackson Justice and Bryson Evans. We study NFL fourth-down decisions in the 2023–2025 regular seasons using nflverse play-by-play and pregame team ratings. We use PFF for a local crosswalk audit.
+BYU STAT 386 final project by Jackson Justice and Bryson Evans. We built a custom dataset of every eligible NFL fourth down from the 2023–2025 regular seasons, studied how teams choose among going for it, punting, and kicking a field goal, and turned the results into a tablet-friendly decision-support app.
 
-## Setup
+- **Project website (start here):** <https://jackson-justice.github.io/fourth-down-lab/>
+- **Streamlit app:** <https://fourth-down-lab.streamlit.app>
+- **Repository:** <https://github.com/jackson-justice/fourth-down-lab>
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run these commands from the repository root. The project defaults to Python 3.12.
+Research questions:
 
-``` sh
+1. How do NFL fourth-down decisions change with yards to gain, field position, score, quarter, and team?
+2. Which teams go for it more often in comparable situations?
+3. How do fourth-down conversion rates differ across situations?
+
+## Requirements
+
+- [Git](https://git-scm.com/)
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12 or newer. uv installs Python 3.12 (pinned in `.python-version`) and the exact dependency versions in `uv.lock`.
+- [Quarto](https://quarto.org/docs/get-started/) 1.10 or newer, only needed to render the website.
+- Internet access, only needed to rebuild the data from nflverse or to install the optional RF-PHATE dependency. No credentials or environment variables are needed.
+
+## Quick start
+
+```sh
+git clone https://github.com/jackson-justice/fourth-down-lab.git
+cd fourth-down-lab
 uv sync --locked
 uv run --locked python -c "import fourth_down; print(fourth_down.__file__)"
-```
-
-The second command should print a path ending in `src/fourth_down/__init__.py`. Use `uv add` to add dependencies as the project needs them, and commit `pyproject.toml` and `uv.lock` together when dependencies change.
-
-## Repository structure
-
-| Path | Contents |
-|------------------------------------|------------------------------------|
-| `data/raw/` | Local source files, including restricted PFF exports. Git ignores the contents. |
-| `data/processed/` | Cleaned datasets and derived metrics that can be shared. |
-| `scripts/acquisition/` | Scripts for obtaining source data, including nflverse inputs. |
-| `notebooks/` | Exploratory data analysis. |
-| `src/fourth_down/` | Reusable Python code, including team-strength calculations as they develop. |
-| `tests/` | Tests for reusable code. |
-
-Commit processed datasets only when their sources permit redistribution. Keep restricted PFF inputs and restricted derivatives local under `data/raw/`.
-
-## Team strength
-
-From the repository root, run `uv run --locked python scripts/acquisition/build_team_strength.py` to build `data/processed/team_strength.csv`.
-
-The table has one row per `season`, `week`, and nflverse `team` for the 2023–2025 regular seasons, including bye weeks. Offensive EPA per play averages EPA on the team's runs and passes. Defensive EPA allowed per play averages EPA on opponents' runs and passes against the team.
-
-Week 1 starts with each team's EPA per play from the previous regular season. For each rating, the calculation scales last season's total EPA and eligible play count to two average games for that team. It then adds plays from completed weeks of the current season and divides the combined EPA by the combined play count. The prior's weight falls as current-season plays accumulate. The 2022 nflverse data supplies the 2023 baseline.
-
-Source data comes from the [nflverse play-by-play release](https://github.com/nflverse/nflverse-data/releases/tag/pbp) under [CC BY 4.0](https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md). The table aggregates those plays into pregame team ratings.
-
-## Join fourth-down plays with team strength
-
-From the repository root, run `uv run --locked python -m fourth_down.join_team_strength`. This reads `data_complete.csv` and `team_strength.csv` in `data/processed/` and writes `fourth_down_with_team_strength.csv` there. The generated CSV stays local and can be rebuilt from the tracked inputs.
-
-The join keeps regular-season plays and adds the offense's EPA per play and the opposing defense's EPA allowed per play. It matches on season, week, and team after normalizing zero-padded weeks and PFF's team codes for Arizona, Baltimore, Cleveland, and Houston. It preserves the original play fields in the output.
-
-## Build the modeling dataset
-
-```sh
-uv sync --locked
-uv run --locked python scripts/acquisition/build_modeling_data.py
-```
-
-The build caches the public 2023–2025 nflverse play-by-play files and writes `data/processed/fourth_down_modeling.parquet`. It includes the three historical actions, verified conversion labels, observed EPA, and an explicit set of pre-play features. See the [data dictionary, source hashes, and optional local PFF crosswalk](docs/modeling-data.md).
-
-## Streamlit app
-
-Launch the app from the repository root. It reads the [prepared nflverse dataset](data/processed/fourth_down_modeling.parquet). The build command above regenerates that file from nflverse when needed.
-
-```sh
-uv sync --locked
+uv run --locked python -m pytest -q
 uv run --locked streamlit run streamlit_app.py
 ```
 
-Filter by season, offense, or field position to compare go-for-it and conversion rates. The app uses 2023–2024 regular-season plays while 2025 is reserved for final evaluation. Hover over a bar or open the counts table to see the numerator and denominator. Press Ctrl+C in the terminal to stop the app.
+`uv sync` creates `.venv`, installs Python 3.12 if needed, and installs the `fourth_down` package in editable mode with the `dev` group (pytest and the Jupyter kernel Quarto uses). The import check should print a path ending in `src/fourth_down/__init__.py`. The test suite should report all tests passing. The app opens at <http://localhost:8501>. Press Ctrl+C to stop it.
 
-## Project planning and documentation
+## Package
 
-Internal planning and course reference materials live in `docs/`, separate from the future Quarto website.
+`src/fourth_down/` is the installable package. The analysis scripts, the app, the tests, and the website import it.
 
-- [Original submitted proposal](docs/proposal.md)
-- [Official STAT 386 final project description (PDF)](docs/project-description.pdf)
-- [Consultation notes with Dr. Kerby](docs/meeting-notes.md)
-- [December 4 progress update](docs/progress-update.md)
-- [Revised implementation plan](docs/implementation-plan.md)
+| Module | Responsibility |
+|---|---|
+| `modeling_data.py` | Build and validate the analysis dataset from nflverse play-by-play. Includes the optional PFF audit. |
+| `team_strength.py`, `join_team_strength.py` | Pregame team ratings from earlier weeks plus a previous-season prior. |
+| `features.py` | Field-position convention, `Situation` input validation, model cohort, temporal splits. |
+| `decisions.py` | Data loading, decision and conversion summaries, Wilson intervals, team go-over-expected. |
+| `models.py` | Conversion, field-goal, punt-spot, EPA, and decision models. Also model selection, prediction, recommendation, and evaluation. |
+| `field.py` | Plotly football-field diagram. |
+
+Field position everywhere is `yardline_100`, the yards to the opponent's goal line (75 = own 25).
+
+```python
+from fourth_down import Situation, fit_outcome_models, load_modeling_data, predict_actions, recommend
+
+plays = load_modeling_data()
+models = fit_outcome_models(plays, seasons=(2023, 2024))
+frame = Situation(ydstogo=2, yardline_100=38, qtr=3, quarter_seconds_remaining=390, score_differential=0).to_frame()
+prediction = predict_actions(models, frame).iloc[0]
+print(recommend(models, frame.iloc[0], prediction))
+```
+
+See the [package reference](https://jackson-justice.github.io/fourth-down-lab/reference.html) and the [tutorial](https://jackson-justice.github.io/fourth-down-lab/tutorial.html).
+
+## Reproduce the results
+
+Run every command from the repository root, in order. Steps 1–2 are optional, because their outputs are committed.
+
+| Step | Command | Output |
+|---|---|---|
+| 1. Team ratings (downloads nflverse 2022–2025, ~2 min) | `uv run --locked python scripts/acquisition/build_team_strength.py` | `data/processed/team_strength.csv` |
+| 2. Analysis dataset (downloads nflverse 2023–2025 snapshots into `data/raw/` on first run) | `uv run --locked python scripts/acquisition/build_modeling_data.py` | `data/processed/fourth_down_modeling.parquet` (11,074 plays from 816 games) |
+| 3. Short-yardage comparison (2023–2024, game bootstrap) | `uv run --locked python scripts/analysis/compare_short_yardage.py` | Printed tables |
+| 4. Model selection on 2024 and frozen evaluation on 2025 (~1 min) | `uv run --locked python scripts/analysis/evaluate_models.py` | `results/model_selection_2024.csv`, `results/model_test_2025.csv`, `results/calibration_2025.csv`, `results/action_value_check_2025.csv` |
+| 5. RF-PHATE embedding (optional, ~1 min) | `uv sync --locked --group rfphate` then `uv run --locked --group rfphate python scripts/analysis/run_rfphate.py` | `data/processed/rfphate_embedding.csv` |
+| 6. Tests | `uv run --locked python -m pytest -q` | All tests pass |
+| 7. Website, with the report and tutorial executing live (~1 min) | `uv run --locked quarto render website` | `website/_site/` |
+| 8. App | `uv run --locked streamlit run streamlit_app.py` | Local app |
+
+**Versions and seeds.** The models use `random_state=42`. Splits are by season: train 2023, validate 2024, test 2025, and the app refits on all three. The nflverse snapshots were retrieved December 10, 2026; the build prints SHA-256 hashes so you can compare them with the [data page](https://jackson-justice.github.io/fourth-down-lab/data.html). If nflverse revises a release, rebuilt numbers can differ slightly.
+
+**RF-PHATE.** The optional `rfphate` group installs the upstream package pinned to commit `461a8058` from GitHub. The website and app read the committed CSV, so they do not need it. After step 5, run `uv sync --locked` to return to the default environment. Re-running step 5 regenerates the embedding from the fixed seed, but the coordinates can differ slightly across platforms.
+
+**Bryson's original model.** `scripts/analysis/model_conversion_probability.py` is the first tuned random-forest conversion experiment. It uses a random 80/20 game split across all seasons, so it is kept as history. The temporal comparison in step 4 supersedes it.
+
+## Data
+
+| Path | Contents | Status |
+|---|---|---|
+| `data/raw/` | nflverse play-by-play snapshots (`play_by_play_YYYY.parquet`), downloaded by step 2. Restricted PFF files stay here and are ignored by Git. | Raw, not committed |
+| `data/processed/team_strength.csv` | Pregame team ratings | Prepared, committed |
+| `data/processed/fourth_down_modeling.parquet` | **Main analysis dataset**, one row per eligible fourth-down snap | Prepared, committed |
+| `data/processed/rfphate_embedding.csv` | RF-PHATE coordinates for a fixed-seed sample | Generated, committed |
+| `results/` | Model selection and evaluation tables | Generated, committed |
+
+The full data dictionary, exclusions, collection dates, and hashes are on the [data page](https://jackson-justice.github.io/fourth-down-lab/data.html). Sources: [nflverse play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) under [CC BY 4.0](https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md). PFF exports are licensed. They were used only for an optional local audit and are not needed by any public step.
+
+<details>
+<summary>Optional PFF audit (collaborators with PFF access only)</summary>
+
+```sh
+uv run --locked python scripts/acquisition/build_modeling_data.py --pff path/to/pff_fourth_downs.csv
+uv run --locked python -m fourth_down.join_team_strength   # legacy PFF join; reads data/processed/data_complete.csv
+```
+
+The audit writes `data/raw/pff_nflverse_crosswalk.parquet`, which stays local.
+</details>
+
+## Website
+
+The Quarto source is in `website/` (`index.qmd`, `report.qmd`, `tutorial.qmd`, `reference.qmd`, `data.qmd`). `uv run --locked quarto render website` executes the report and tutorial with the project environment. To publish to GitHub Pages from a clean, committed `main`:
+
+```sh
+uv run --locked quarto publish gh-pages website
+```
+
+This renders the site and pushes it to the `gh-pages` branch. In the repository's settings, under Pages, set the source to the `gh-pages` branch.
+
+## Deploying the app
+
+On [Streamlit Community Cloud](https://share.streamlit.io), create an app from this repository with:
+
+- branch `main`
+- main file `streamlit_app.py`
+- Python 3.12 under Advanced settings
+- custom subdomain `fourth-down-lab`
+
+Dependencies come from `uv.lock`, with `requirements.txt` (exported by `uv export --no-dev`) as a fallback. That file installs the package with `-e .`. The app reads only committed files under `data/processed/` and `results/`, and it fits its models when it first starts (about 10 seconds).
+
+## Repository layout
+
+```
+app_pages/, app_support.py, streamlit_app.py   Streamlit app (multipage)
+data/processed/                                Prepared and generated data (committed)
+docs/                                          Internal planning: proposal, meeting notes, plan, checklist
+results/                                       Model evaluation tables
+scripts/acquisition/, scripts/analysis/        Data-building and analysis commands
+src/fourth_down/                               Python package
+tests/                                         pytest suite
+website/                                       Quarto website source
+```
+
+Internal planning documents in `docs/` are separate from the published website: the [proposal](docs/proposal.md), the [project description](docs/project-description.pdf), [meeting notes](docs/meeting-notes.md), the [implementation plan](docs/implementation-plan.md), and the [completion checklist](docs/completion-checklist.md).
+
+## Known limitations
+
+Expected points are not win probability, so treat late, close-game recommendations with caution. Each action's value is learned only from plays where teams chose that action, so options with few comparable attempts are not estimated. Full discussion is in the [technical report](https://jackson-justice.github.io/fourth-down-lab/report.html#limitations).

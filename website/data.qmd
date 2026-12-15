@@ -1,0 +1,90 @@
+---
+title: "Data access and dictionary"
+---
+
+## Files
+
+| File | Role | Download |
+|---|---|---|
+| `data/processed/fourth_down_modeling.parquet` | **Main analysis dataset.** One row per eligible fourth-down snap, 2023–2025 regular seasons (11,074 rows, 27 columns). | [GitHub](https://github.com/jackson-justice/fourth-down-lab/raw/main/data/processed/fourth_down_modeling.parquet) |
+| `data/processed/team_strength.csv` | Pregame offense and defense EPA-per-play ratings for every team and week. | [GitHub](https://github.com/jackson-justice/fourth-down-lab/raw/main/data/processed/team_strength.csv) |
+| `data/processed/rfphate_embedding.csv` | Generated RF-PHATE coordinates for a fixed-seed sample (3,000 development plays, 1,000 projected 2025 plays). | [GitHub](https://github.com/jackson-justice/fourth-down-lab/raw/main/data/processed/rfphate_embedding.csv) |
+| `results/*.csv` | Generated model-selection, 2025 holdout, calibration, and action-value tables. | [GitHub](https://github.com/jackson-justice/fourth-down-lab/tree/main/results) |
+| `data/raw/play_by_play_{2023,2024,2025}.parquet` | **Raw source** nflverse play-by-play snapshots. Not committed; the build script downloads them. | [nflverse release](https://github.com/nflverse/nflverse-data/releases/tag/pbp) |
+
+**Raw**: nflverse play-by-play snapshots (downloaded). **Prepared**: `team_strength.csv` and `fourth_down_modeling.parquet` (built by our scripts). **Generated**: the RF-PHATE embedding and `results/` tables.
+
+## Sources, license, and collection
+
+- **nflverse play-by-play** ([release](https://github.com/nflverse/nflverse-data/releases/tag/pbp), [field definitions](https://nflfastr.com/reference/fast_scraper.html)), released under [CC BY 4.0](https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md), which permits redistribution with attribution. Snapshots retrieved December 10, 2026. Release assets can be revised upstream, so the build prints SHA-256 hashes of its inputs:
+
+| Input | SHA-256 |
+|---|---|
+| `play_by_play_2023.parquet` | `110cff7521eb00d6c93b9b9fce34676687158b069e917b93943518fd8b0db053` |
+| `play_by_play_2024.parquet` | `01c6467c21672ef192dcd1cff42604be378dcda4fa7476f3d0f7c0e509775a3f` |
+| `play_by_play_2025.parquet` | `4137176d4fd558c95a9d857509452ac22c1b3d043a963471aff5fb66c666c7ce` |
+| `team_strength.csv` | `fa19a433ab16309bf8e31d3359de5fc6a50c0dfac5453887efbb35bd8de9f3a5` |
+| `fourth_down_modeling.parquet` (output) | `569261e1cafaac4ffedb89b229b2e6dedc2870c31d7e7d5abdb31c37cac4cf78` |
+
+- **Pro Football Focus (PFF)** fourth-down exports were used only for a local audit that matched 12,259 PFF regular-season rows to nflverse by game and GSIS play ID. PFF data are not needed for any public step and are not part of the published dataset.
+
+## Reproduce the data
+
+From the repository root (see the [README](https://github.com/jackson-justice/fourth-down-lab#readme) for setup):
+
+```sh
+uv run --locked python scripts/acquisition/build_team_strength.py   # optional: rebuild ratings (downloads 2022–2025 pbp)
+uv run --locked python scripts/acquisition/build_modeling_data.py   # downloads 2023–2025 pbp and writes the parquet
+```
+
+No credentials or environment variables are required.
+
+## Cohort and exclusions
+
+Unit of observation: **one eligible fourth-down snap** in a 2023–2025 NFL regular-season game. Of 12,481 nflverse regular-season fourth-down records, we removed 815 with another play type (mostly no-plays and kneels), 587 runs, passes, punts, or field goals with a penalty, deleted play, or aborted snap, and five plays reviewed against public game recaps (two punters hit before the kick, two intentional safeties, one botched field-goal hold). Fakes that tried to gain a first down count as going for it. The models further restrict to regulation (quarters 1–4) and drop garbage time (trailing by 17+ with five minutes or less left).
+
+| Season | Go for it | Punt | Field goal | Total |
+|---|---:|---:|---:|---:|
+| 2023 | 771 | 2,092 | 988 | 3,851 |
+| 2024 | 751 | 1,870 | 1,013 | 3,634 |
+| 2025 | 857 | 1,757 | 975 | 3,589 |
+| All | 2,379 | 5,719 | 2,976 | 11,074 |
+
+## Data dictionary: `fourth_down_modeling.parquet`
+
+"Timing" says whether a value is known **before** the snap (usable as a model input) or only **after** it (an outcome). Missing values are stored as nulls; "Structural" means the field does not apply to that action.
+
+| Column | Type | Units / values | Definition | Timing | Missing |
+|---|---|---|---|---|---|
+| `game_id` | string | e.g. `2023_01_ARI_WAS` | nflverse game identifier; groups plays for uncertainty. | Before | None |
+| `play_id` | integer | | nflverse play identifier, unique within a game. | Before | None |
+| `season`, `week` | integer | 2023–2025; 1–18 | Season and regular-season week. Defines temporal splits. | Before | None |
+| `game_date` | string | `YYYY-MM-DD` | Game date. | Before | None |
+| `home_team`, `away_team` | string | nflverse codes | Host and visiting teams. | Before | None |
+| `posteam`, `defteam` | string | nflverse codes | Offense (deciding team) and defense. | Before | None |
+| `ydstogo` | float | yards (≥ 1) | Yards to the line to gain. | Before | None |
+| `yardline_100` | float | yards (1–99) | Yards from the line of scrimmage to the **opponent's** goal line; 75 = own 25, 25 = opponent 25. The package uses this convention everywhere. | Before | None |
+| `goal_to_go` | float | 0/1 | 1 when the line to gain is the goal line (`ydstogo == yardline_100`). | Before | None |
+| `qtr` | float | 1–5 | Quarter; 5 is overtime. | Before | None |
+| `quarter_seconds_remaining`, `game_seconds_remaining` | float | seconds | Clock before the snap. In overtime, `game_seconds_remaining` is the overtime clock. | Before | None |
+| `score_differential` | float | points | Offense score minus defense score before the snap. | Before | None |
+| `posteam_timeouts_remaining`, `defteam_timeouts_remaining` | float | 0–3 | Timeouts before the snap. | Before | None |
+| `offense_is_home` | int | 0/1 | 1 if the offense is the home team. | Before | None |
+| `offensive_epa_per_play` | float | points per play | Offense's pregame EPA per run or pass: previous-season prior (scaled to two games) plus completed weeks of the current season. | Before | None |
+| `defensive_epa_allowed_per_play` | float | points per play | Opposing defense's pregame EPA allowed per run or pass, same method. | Before | None |
+| `decision` | string | `go_for_it`, `punt`, `field_goal` | Historical action taken. | Decision | None |
+| `converted` | nullable int | 0/1 | 1 if a go-for-it play gained a first down or offensive touchdown (nflverse adjudication). | After | Structural for kicks |
+| `fg_made` | nullable int | 0/1 | 1 if a field goal was good; 0 for missed or blocked. | After | Structural for non-field goals |
+| `punt_result` | string | `opponent_ball`, `return_touchdown`, `punting_team_ball`, `half_ended` | What happened after a punt, from the next snap in the same half. | After | Structural for non-punts |
+| `punt_receiving_yardline_100` | nullable float | yards (1–99) | Receiving team's yards to the punting team's goal line at its first snap (80 = receiving team's own 20). | After | Structural for non-punts; null unless `punt_result == "opponent_ball"` |
+| `observed_epa` | float | points | Realized nflverse EPA of the play from the offense's perspective. Outcome only, never a predictor. | After | None |
+
+Derived model inputs (computed by `fourth_down.add_model_features`): `half_seconds_remaining` (seconds left in the half) and `kick_distance` (`yardline_100 + 17` yards).
+
+## Team-strength table: `team_strength.csv`
+
+| Column | Definition |
+|---|---|
+| `season`, `week`, `team` | Key, one row per team and regular-season week, including bye weeks. |
+| `offensive_epa_per_play` | Pregame offensive EPA per run or pass, using only earlier weeks plus a two-game prior from the previous season (2022 supplies the 2023 prior). |
+| `defensive_epa_allowed_per_play` | Pregame EPA per run or pass allowed, same method. |
