@@ -32,7 +32,7 @@ PBP_COLUMNS = (
     "posteam_score", "defteam_score", "play_type", "penalty", "play_deleted",
     "aborted_play", "punt_attempt", "field_goal_attempt", "fourth_down_converted",
     "fourth_down_failed", "first_down", "touchdown", "td_team", "epa",
-    *NFLVERSE_FEATURES,
+    "game_half", "field_goal_result", *NFLVERSE_FEATURES,
 )
 METADATA_COLUMNS = (*PLAY_KEY, *GAME_CONTEXT, "game_date", "posteam", "defteam")
 
@@ -48,14 +48,60 @@ def regular_fourth_downs(pbp: pd.DataFrame) -> pd.DataFrame:
     return plays.reset_index(drop=True)
 
 
+PUNT_RESULTS = ("opponent_ball", "return_touchdown", "punting_team_ball", "half_ended")
+
+
+def add_next_snap(pbp: pd.DataFrame) -> pd.DataFrame:
+    """Attach the possession team and field position of the next snap in the same half.
+
+    A snap is any row with a recorded down. Rows are ordered by ``play_id`` within
+    ``game_id`` and ``game_half``. Pass every play of each game (not only fourth
+    downs) so the next snap is the true next snap. Adds ``next_posteam`` and
+    ``next_yardline_100``; both are missing when no later snap exists in the half.
+    """
+    pbp = pbp.sort_values(["game_id", "play_id"]).copy()
+    half = pbp["game_half"] if "game_half" in pbp else pd.Series("", index=pbp.index)
+    snaps = pbp.loc[pbp["down"].notna(), ["game_id", "posteam", "yardline_100"]].assign(half=half)
+    # For every row, the next snap is the first snap row strictly after it.
+    nxt = snaps.groupby(["game_id", "half"])[["posteam", "yardline_100"]].shift(-1)
+    pbp["next_posteam"] = pd.Series(pd.NA, index=pbp.index, dtype="string")
+    pbp["next_yardline_100"] = pd.Series(pd.NA, index=pbp.index, dtype="Float64")
+    pbp.loc[snaps.index, "next_posteam"] = nxt["posteam"].astype("string")
+    pbp.loc[snaps.index, "next_yardline_100"] = nxt["yardline_100"].astype("Float64")
+    return pbp
+
+
+def classify_punts(plays: pd.DataFrame) -> pd.DataFrame:
+    """Label punt results and the receiving team's starting spot.
+
+    ``punt_receiving_yardline_100`` is the receiving team's distance to the
+    punting team's end zone at its first snap, using nflverse's ``yardline_100``
+    convention from the receiving team's perspective. It is defined only when the
+    receiving team took over without scoring on the return.
+    """
+    punt = plays["decision"].eq("punt")
+    return_td = punt & plays["touchdown"].eq(1) & plays["td_team"].eq(plays["defteam"])
+    result = pd.Series(pd.NA, index=plays.index, dtype="string")
+    result[punt & plays["next_posteam"].isna()] = "half_ended"
+    result[punt & plays["next_posteam"].eq(plays["defteam"]).fillna(False)] = "opponent_ball"
+    result[punt & plays["next_posteam"].eq(plays["posteam"]).fillna(False)] = "punting_team_ball"
+    result[return_td] = "return_touchdown"
+    plays = plays.assign(punt_result=result)
+    receiving = plays["punt_result"].eq("opponent_ball").fillna(False)
+    plays["punt_receiving_yardline_100"] = plays["next_yardline_100"].where(receiving).astype("Float64")
+    return plays
+
+
 def prepare_modeling_data(pbp: pd.DataFrame, ratings: pd.DataFrame) -> pd.DataFrame:
     """Build one row per clean executed fourth-down decision from nflverse records.
 
-    Pass nflverse play-by-play rows and pregame ratings keyed by season, week, and
-    team. Use PRE_PLAY_FEATURES for model inputs. The returned nullable integer
-    conversion label is defined only for go-for-it plays, and EPA is observed.
+    Pass every nflverse play-by-play row for the relevant games (the punt
+    landing spot is read from the next snap) and pregame ratings keyed by
+    season, week, and team. Use PRE_PLAY_FEATURES for model inputs. The nullable
+    ``converted`` label is defined only for go-for-it plays, ``fg_made`` only for
+    field goals, and punt columns only for punts. EPA is the realized nflverse value.
     """
-    fourth = regular_fourth_downs(pbp)
+    fourth = regular_fourth_downs(add_next_snap(pbp))
     clean_snap = fourth[["penalty", "play_deleted", "aborted_play"]].eq(0).fillna(False).all(axis=1)
     eligible = (
         clean_snap & fourth["play_type"].isin(ACTIONS) & fourth["ydstogo"].gt(0)
@@ -85,6 +131,11 @@ def prepare_modeling_data(pbp: pd.DataFrame, ratings: pd.DataFrame) -> pd.DataFr
     ).all():
         raise ValueError("Conversion flags disagree with the first-down or offensive-touchdown flag")
     plays["converted"] = converted.astype("Int64").reindex(plays.index)
+    kicks = plays["decision"].eq("field_goal")
+    if not plays.loc[kicks, "field_goal_result"].isin(("made", "missed", "blocked")).all():
+        raise ValueError("Every field goal needs a made, missed, or blocked result")
+    plays["fg_made"] = plays["field_goal_result"].eq("made").astype("Int64").where(kicks)
+    plays = classify_punts(plays)
     plays["offense_is_home"] = plays["posteam"].eq(plays["home_team"]).astype("int8")
 
     for team, rating in (("posteam", OFFENSIVE_EPA), ("defteam", DEFENSIVE_EPA)):
@@ -104,7 +155,10 @@ def prepare_modeling_data(pbp: pd.DataFrame, ratings: pd.DataFrame) -> pd.DataFr
         raise ValueError("Invalid distance to the opponent's goal line")
     if not plays["score_differential"].eq(plays["posteam_score"] - plays["defteam_score"]).all():
         raise ValueError("Invalid pre-play score differential")
-    columns = [*METADATA_COLUMNS, *PRE_PLAY_FEATURES, "decision", "converted", "observed_epa"]
+    columns = [
+        *METADATA_COLUMNS, *PRE_PLAY_FEATURES, "decision", "converted", "fg_made",
+        "punt_result", "punt_receiving_yardline_100", "observed_epa",
+    ]
     return plays[columns].sort_values(["season", *PLAY_KEY], ignore_index=True)
 
 
