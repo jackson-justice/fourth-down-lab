@@ -11,7 +11,7 @@ from fourth_down import (
     recommend,
     wilson_interval,
 )
-from fourth_down.models import ACTION_LABELS, ACTIONS, CLOSE_CALL_EPA, MIN_SUPPORT
+from fourth_down.models import ACTION_LABELS, ACTIONS, MIN_SUPPORT
 
 st.title("Fourth-down decision assistant", anchor=False)
 st.caption(
@@ -97,7 +97,7 @@ if action is None:
         "Not enough comparable historical evidence to compare the options here. See the notes below.",
         title="No recommendation", icon=":material/help:",
     )
-elif result["margin"] < CLOSE_CALL_EPA:
+elif result["toss_up"]:
     st.info(
         f"{ACTION_LABELS[action]} rates slightly higher, by {result['margin']:.2f} expected points. "
         "Treat this as a coin flip and decide on game context.",
@@ -156,7 +156,8 @@ lines.append(
 for line in lines:
     st.markdown(f"- {line}")
 for note in result["notes"]:
-    st.warning(note, icon=":material/warning:")
+    if not note.startswith("Toss-up"):  # Already shown in the recommendation box.
+        st.warning(note, icon=":material/warning:")
 
 with st.expander("How the numbers are calculated and what they leave out"):
     st.markdown(

@@ -434,8 +434,9 @@ def recommend(bundle: FourthDownModels, situation_row: pd.Series, prediction: pd
     """Turn one prediction row into a recommendation with explicit caveats.
 
     Returns ``action`` (or ``None`` when the evidence is insufficient), the EPA
-    ``margin`` over the next-best supported action, ``support`` counts,
-    ``supported`` actions, and a list of ``notes`` explaining every caveat.
+    ``margin`` over the next-best supported action, ``toss_up`` (margin, rounded
+    to 0.01 points, below ``CLOSE_CALL_EPA``), ``support`` counts, ``supported``
+    actions, and a list of ``notes`` explaining every caveat.
     """
     notes = []
     support = support_counts(bundle.training, situation_row["yardline_100"], situation_row["ydstogo"])
@@ -457,15 +458,22 @@ def recommend(bundle: FourthDownModels, situation_row: pd.Series, prediction: pd
         notes.append("Late, one-score game: win probability, not expected points, is the better objective here.")
 
     if garbage or "go_for_it" not in supported or len(supported) < 2:
-        return {"action": None, "margin": np.nan, "support": support, "supported": supported, "notes": notes}
+        return {
+            "action": None, "margin": np.nan, "toss_up": False, "support": support,
+            "supported": supported, "notes": notes,
+        }
     ranked = sorted(supported, key=lambda a: values[a], reverse=True)
     margin = values[ranked[0]] - values[ranked[1]]
-    if margin < CLOSE_CALL_EPA:
+    toss_up = round(margin, 2) < CLOSE_CALL_EPA
+    if toss_up:
         notes.append(
             f"Toss-up: the top two options differ by {margin:.2f} expected points, "
-            f"less than the {CLOSE_CALL_EPA} threshold we treat as meaningful."
+            f"less than the {CLOSE_CALL_EPA:.2f} threshold we treat as meaningful."
         )
-    return {"action": ranked[0], "margin": margin, "support": support, "supported": supported, "notes": notes}
+    return {
+        "action": ranked[0], "margin": margin, "toss_up": toss_up, "support": support,
+        "supported": supported, "notes": notes,
+    }
 
 
 def evaluate_action_values(bundle: FourthDownModels, plays: pd.DataFrame) -> pd.DataFrame:

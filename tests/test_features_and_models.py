@@ -185,6 +185,8 @@ def test_recommendation_requires_support_and_abstains_in_garbage_time(bundle):
     result = recommend(bundle, frame.iloc[0], predict_actions(bundle, frame).iloc[0])
     assert result["action"] in (None, *ACTIONS)
     assert all(result["support"][a] >= 10 for a in result["supported"])
+    if result["action"] is not None:
+        assert result["toss_up"] == (round(result["margin"], 2) < 0.2)
 
 
 def test_field_figure_marks_scrimmage_and_line_to_gain():

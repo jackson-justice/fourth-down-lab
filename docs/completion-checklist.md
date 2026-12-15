@@ -17,21 +17,37 @@ Due: December 16, 2026, 11:59 p.m. Update the status column as work is verified.
 | --- | --- |
 | Temporal split 2023 train / 2024 validate / refit 2023–24 / evaluate 2025 once | Agreed plan; 2025 not used for selection in this pass, but it was not untouched (data QA, Bryson's random split). |
 | Action value = expected nflverse EPA from offense perspective; go = p·E[EPA|convert] + (1−p)·E[EPA|fail]; FG = q·E[EPA|make] + (1−q)·E[EPA|miss]; punt = E[EPA|punt] | EPA already nets out pre-snap EP and includes points scored, so no double counting. Punt regression of realized EPA averages over the punt outcome distribution (blocks, returns, touchbacks). |
-| Models trained on regulation plays, excluding Bryson's garbage-time filter (trail by 17+ with ≤5 min left) | Regulation-only per plan; garbage-time decisions are EPA-irrelevant. |
+| Models trained on regulation plays with Bryson's garbage-time filter applied (drop trailing by 17+ with ≤5 min left) | Regulation-only per plan; garbage-time decisions are EPA-irrelevant. |
 | App trains frozen models at startup from the committed parquet (cached) | Avoids pickle/sklearn version issues on hosting. |
 | Field convention: `yardline_100` = yards to opponent goal line everywhere; UI converts "Own/Opp N" | Matches nflverse. |
+
+## Key verified results (Dec 15)
+
+- 2024 selection: conversion logistic (distance, field position, goal-to-go) log loss 0.639 beat Bryson's RF 0.659 and balanced RF 0.664; FG logistic in distance; punt spline; decision RF (acc 0.886).
+- 2025 holdout (trained 2023–24): conversion log loss 0.646 vs base 0.685 (AUC 0.66); FG 0.357 vs 0.403 (AUC 0.75); punt MAE 6.5 vs 7.3 yd; decision acc 0.89 vs 0.49.
+- Factual action-value check: mean predicted ≈ realized (within 0.07); play-level RMSE ≈ constant baseline (plays are very noisy).
+- 4th&1 vs 4th&2: go rate 71% vs 42%, conversion 70% vs 61%; EPA advantage of going ≈ +0.50 vs +0.54 — EPA does not explain the gap.
+- Team go-over-expected: DET +8.6 pp most aggressive; SEA −5.0 pp.
+- RF-PHATE (3,000 dev + 1,000 projected 2025, 29 s): 8% of plays in contested neighborhoods (<60% agreement), around opp 35, ~3 yards.
 
 ## Status
 
 | Item | Status |
 | --- | --- |
-| Dataset extended with FG result and punt receiving spot | todo |
-| Package: features, models, field figure, summaries | todo |
-| Model evaluation (2024 select, 2025 final) | todo |
-| Decision RF + RF-PHATE | todo |
-| Streamlit decision assistant + explorer | todo |
-| pytest tests | todo |
-| Quarto site: home, report, reference, tutorial, data | todo |
-| README + requirements for hosting | todo |
-| Fresh-clone verification | todo |
-| Deployment (needs Jackson: push, Pages, Streamlit Cloud) | blocked on approval |
+| Dataset extended with FG result and punt receiving spot | done, verified (11,074 rows unchanged) |
+| Package: features, models, field figure, summaries | done |
+| Model evaluation (2024 select, 2025 final) | done (`results/`) |
+| Decision RF + RF-PHATE | done (pinned commit, optional group) |
+| Streamlit decision assistant + explorer + teams + map + methods | done; AppTest + live server checked |
+| pytest tests | 32 passing |
+| Quarto site: home, report, reference, tutorial, data | renders locally with live execution |
+| README + requirements.txt for hosting | done |
+| Fresh-clone verification | see final report |
+| Deployment | needs Jackson: push/merge, `quarto publish gh-pages website`, Streamlit Cloud app (subdomain `fourth-down-lab`) |
+
+## Open items for Jackson
+
+- Confirm contribution statement and AI-use disclosure callouts in `website/report.qmd` (marked "To be confirmed").
+- Decide on tracked PFF file `data/processed/data_complete.csv`.
+- Verify the RF-GAP citation details in `website/references.bib`; the "Rhodes et al., 2026" DOI in `implementation-plan.md` was not verified and is not cited on the site.
+- After deploying, confirm the app URL `https://fourth-down-lab.streamlit.app` matches (it is linked from the site and README).
