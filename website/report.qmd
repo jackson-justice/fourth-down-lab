@@ -387,7 +387,7 @@ Agreement among coaches is not evidence that their decisions were right. RF-PHAT
 
 # Decision-support methodology
 
-The [Streamlit app](https://fourth-down-lab.streamlit.app) turns the models into a tablet-friendly decision assistant. A user enters the ball position, yards to gain, score margin, quarter, and clock. Teams and timeouts are optional and affect only the "what coaches usually do" estimate, because validation showed they do not improve the outcome models. The app shows:
+The [Streamlit app](https://fourth-down-lab-stat386.streamlit.app) turns the models into a tablet-friendly decision assistant. A user enters the ball position, yards to gain, score margin, quarter, and clock. Teams and timeouts are optional and affect only the "what coaches usually do" estimate, because validation showed they do not improve the outcome models. The app shows:
 
 - the field, with the line of scrimmage, line to gain, and predicted punt landing range
 - the conversion and field-goal probabilities and the expected EPA of each option
@@ -427,13 +427,14 @@ The public dataset contains only NFL game events from nflverse (CC BY 4.0), with
 
 # Use of AI assistance
 
-We used **Claude Code** (Anthropic) throughout the project, from early December through December 15, 2026, to help write and revise code and documentation. That work included:
+Both group members used AI tools throughout the project: **Claude Code** (Anthropic), **ChatGPT** (OpenAI), and **Codex** (OpenAI). They generated much of the code, helped write and run tests, and helped edit our writing, which let us implement our plans much faster. AI-assisted work included:
 
 - the team-strength and dataset-building code, the PFF crosswalk audit, and the Streamlit prototype
 - the implementation plan
 - the final completion pass: extending the dataset with field-goal and punt outcomes, the `features`, `models`, and `field` modules, the evaluation and RF-PHATE scripts, the pytest suite, the multipage Streamlit app, and this website
+- editing the proposal, progress materials, and this report
 
-The team set the research questions, chose the data sources, and directed the analysis plan: the temporal split, the three outcome models, and RF-PHATE as Dr. Kerby recommended. We reviewed the AI-assisted work before accepting it.
+We made the important decisions ourselves. We set the research questions, chose the data sources, and directed the analysis plan: the temporal split, the three outcome models, and RF-PHATE as Dr. Kerby recommended. We also made the design decisions for the app, website, and report. We reviewed the AI-assisted work before accepting it.
 
 How we verified the results:
 
