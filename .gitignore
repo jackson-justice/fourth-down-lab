@@ -1,0 +1,43 @@
+# Local environments and credentials
+.venv/
+venv/
+env/
+ENV/
+.env
+.env.*
+.envrc
+.aws/
+.netrc
+.pypirc
+credentials.json
+secrets.toml
+*.pem
+*.key
+
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local source data
+/data/raw/*
+!/data/raw/.gitkeep
+
+# Rebuildable join of the two processed inputs
+/data/processed/fourth_down_with_team_strength.csv
+
+# Quarto build output (published with `quarto publish gh-pages`)
+/website/_site/
+/website/.quarto/
+/website/*_files/
+**/*.quarto_ipynb
