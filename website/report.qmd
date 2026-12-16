@@ -23,7 +23,8 @@ from fourth_down import (
     group_field_position, load_modeling_data, model_cohort, predict_actions,
     summarize_decision_rates, team_go_over_expected, wilson_interval,
 )
-from fourth_down.models import outcome_subsets, out_of_season_decision_probabilities
+from fourth_down import support_counts
+from fourth_down.models import MIN_SUPPORT, outcome_subsets, out_of_season_decision_probabilities
 
 COLORS = {"go_for_it": "#2e7d32", "punt": "#1565c0", "field_goal": "#ef6c00"}
 LABELS = {"go_for_it": "Go for it", "punt": "Punt", "field_goal": "Field goal"}
@@ -59,7 +60,7 @@ Historical behavior is not evidence of optimal behavior, and an observed convers
 
 The public workflow uses only **nflverse play-by-play** releases for 2022–2025 [@nflverse], distributed under CC BY 4.0. A build script downloads the season files, records their SHA-256 hashes, and validates that each season has 272 regular-season games across 18 weeks. Snapshots were retrieved on December 10, 2026. A second script builds **pregame team-strength ratings** from the same source.
 
-We also had access to restricted **Pro Football Focus (PFF)** fourth-down exports. We used them only for a local audit that matched all 12,259 regular-season PFF rows to nflverse by game and GSIS play ID. The audit found that the sources agree on every retained action. Clock differences were at most 9 seconds, and distance and field position differed on two rows each. No public step requires PFF data. Full details, hashes, and the data dictionary are on the [Data page](data.qmd).
+We also had an anonymized, trimmed **Pro Football Focus (PFF)** fourth-down export, included in the repository with permission. We used it only for an optional audit that matched all 12,259 regular-season PFF rows to nflverse by game and GSIS play ID. The audit found that the sources agree on every retained action. Clock differences were at most 9 seconds, and distance and field position differed on two rows each. No public step requires PFF data. Full details, hashes, and the data dictionary are on the [Data page](data.qmd).
 
 # Custom dataset construction
 
@@ -247,7 +248,7 @@ Bryson proposed answering "what should a coach do?" with three outcome models: c
 - Field goal: *q(x)* · E[EPA | make, *x*] + (1 − *q(x)*) · E[EPA | miss, *x*]
 - Punt: E[EPA | punt, *x*]
 
-nflverse EPA subtracts the pre-snap expected points and includes points scored on the play, so the three values share the same baseline and nothing is double-counted. The punt value is a regression of *realized* punt EPA. It therefore averages over the whole distribution of punt results, including touchbacks, returns, blocks, muffs, and return touchdowns, instead of plugging in the expected points of the average landing spot. The separate punt-spot model is used to describe the likely field position.
+nflverse EPA subtracts the pre-snap expected points and includes points scored on the play, so the three values share the same baseline and nothing is double-counted. Possession changes are already built in: a failed attempt, missed kick, or punt is valued by the opponent's expected points at the new spot. For scores, nflverse also nets out the opponent's possession after the kickoff. We checked this in the 2024 data, where a made field goal's EPA plus its pre-snap expected points averages 2.05 points rather than 3. The punt value is a regression of *realized* punt EPA. It therefore averages over the whole distribution of punt results, including touchbacks, returns, blocks, muffs, and return touchdowns, instead of plugging in the expected points of the average landing spot. The separate punt-spot model is used to describe the likely field position.
 
 **Validation design.** We trained every candidate on 2023 and compared them on 2024, then froze the choices. We refit the frozen choices on 2023–2024 and evaluated them once on 2025. Games never straddle splits. 2025 was not used to select these models. However, it is not a pristine holdout: the team inspected 2025 during data-quality checks, and Bryson's earlier exploratory conversion model used a random game split that pooled all three seasons. The deployed app refits the frozen models on all three seasons.
 
@@ -309,17 +310,22 @@ We can only check the action a team actually took, because what would have happe
 
 # Does expected points explain the fourth-and-1 versus fourth-and-2 gap? {#sec-epa-gap}
 
-Dr. Kerby asked whether EPA explains why teams go for it so much less on fourth-and-2 than on fourth-and-1. We scored every regulation fourth-and-1 and fourth-and-2 with the models refit on 2023–2025. For each play we compared the expected EPA of going for it with that of the best kicking option, and we checked how often going for it rated higher.
+Dr. Kerby asked whether EPA explains why teams go for it so much less on fourth-and-2 than on fourth-and-1. We scored every regulation fourth down with the models refit on 2023–2025. For each play we compared the expected EPA of going for it with that of the best kicking option. We used the same support rule as the app, keeping only plays where going for it and at least one kick have 10 or more comparable historical attempts, and checked how often going for it rated higher.
 
 ```{python}
 #| label: fig-gap
-#| fig-cap: "Share of situations where going for it has the highest expected EPA (model) versus the share where teams actually went for it, by yards to gain. Regulation plays outside garbage time, 2023–2025."
+#| fig-cap: "Share of situations where going for it has the highest expected EPA (model) versus the share where teams actually went for it, by yards to gain. Regulation plays outside garbage time, 2023–2025, limited to situations where going for it and at least one kick have 10+ comparable attempts."
 full = fit_outcome_models(plays, seasons=(2023, 2024, 2025))
 cohort = model_cohort(plays)
 pred = predict_actions(full, cohort)
-best_kick = pred[["epa_field_goal", "epa_punt"]].max(axis=1)
+# Compare only options the app would estimate: at least MIN_SUPPORT comparable attempts.
+counts = pd.DataFrame([support_counts(full.training, y, d) for y, d in zip(cohort["yardline_100"], cohort["ydstogo"])],
+                      index=cohort.index)
+ok = {a: counts[a].ge(MIN_SUPPORT) & pred[f"epa_{a}"].notna() for a in ("go_for_it", "field_goal", "punt")}
+best_kick = pd.concat([pred["epa_field_goal"].where(ok["field_goal"]), pred["epa_punt"].where(ok["punt"])], axis=1).max(axis=1)
+comparable = ok["go_for_it"] & best_kick.notna()
 scored = cohort.assign(advantage=pred["epa_go_for_it"] - best_kick, favored=pred["epa_go_for_it"] > best_kick,
-                       went=cohort["decision"].eq("go_for_it"), p=pred["conversion_probability"])
+                       went=cohort["decision"].eq("go_for_it"), p=pred["conversion_probability"]).loc[comparable]
 by_dist = scored.loc[scored["ydstogo"].le(6)].groupby("ydstogo").agg(
     plays=("went", "size"), go_favored=("favored", "mean"), went_for_it=("went", "mean"),
     mean_advantage=("advantage", "mean"), mean_conversion_probability=("p", "mean"))
@@ -335,13 +341,13 @@ b1, b2 = by_dist.loc[1], by_dist.loc[2]
 by_dist.round(3)
 ```
 
-The answer from our models is **no**. The average expected-EPA advantage of going for it over the best kick is `{python} f"{b1.mean_advantage:+.2f}"` points on fourth-and-1 and `{python} f"{b2.mean_advantage:+.2f}"` on fourth-and-2. Going for it rates highest in `{python} pct(b1.go_favored)` and `{python} pct(b2.go_favored)` of those situations. Yet teams actually went for it on `{python} pct(b1.went_for_it)` and `{python} pct(b2.went_for_it)`. Although conversion probability drops by about `{python} f"{100 * (b1.mean_conversion_probability - b2.mean_conversion_probability):.0f}"` points, a successful fourth-and-2 conversion gains more yards and keeps a drive alive at similar value. As a result, the expected-points case for going for it barely changes between one and two yards.
+The supported situations make up `{python} pct(comparable.mean())` of regulation plays outside garbage time. The answer from our models is **no**. The average expected-EPA advantage of going for it over the best kick is `{python} f"{b1.mean_advantage:+.2f}"` points on fourth-and-1 and `{python} f"{b2.mean_advantage:+.2f}"` on fourth-and-2. Going for it rates highest in `{python} pct(b1.go_favored)` and `{python} pct(b2.go_favored)` of those situations. Yet teams actually went for it on `{python} pct(b1.went_for_it)` and `{python} pct(b2.went_for_it)`. Although conversion probability drops by about `{python} f"{100 * (b1.mean_conversion_probability - b2.mean_conversion_probability):.0f}"` points, a successful fourth-and-2 conversion gains more yards and keeps a drive alive at similar value. As a result, the expected-points case for going for it barely changes between one and two yards.
 
-Several explanations remain plausible, and our data cannot separate them. Coaches may weigh the downside of a visible failure more than its expected-points cost. They may care about win probability rather than points. Or the plays they kicked on may have had unobserved disadvantages (personnel, weather, matchup) that the model cannot see. Across all regulation fourth downs, the model favored going for it in `{python} pct(scored["favored"].mean())` of situations, but teams went for it in only `{python} pct(scored.loc[scored["favored"], "went"].mean())` of them. That gap matches the published finding that NFL coaches remain more conservative than expected-points analysis suggests [@romer2006; @nfl4th].
+Several explanations remain plausible, and our data cannot separate them. Coaches may weigh the downside of a visible failure more than its expected-points cost. They may care about win probability rather than points. Or the plays they kicked on may have had unobserved disadvantages (personnel, weather, matchup) that the model cannot see. Across all supported regulation fourth downs, the model favored going for it in `{python} pct(scored["favored"].mean())` of situations. In those favored situations, teams actually went for it only `{python} pct(scored.loc[scored["favored"], "went"].mean())` of the time. That gap matches the published finding that NFL coaches remain more conservative than expected-points analysis suggests [@romer2006; @nfl4th].
 
 # RF-PHATE: the geometry of fourth-down decisions
 
-Dr. Kerby suggested RF-PHATE [@rfphate_repo] to look for distinct kinds of fourth-down situations. It combines random-forest geometry- and accuracy-preserving (RF-GAP) proximities [@rfgap] with the PHATE embedding [@phate]. We trained a 500-tree random forest to predict the historical decision from the pre-snap features. The forest's RF-GAP proximities then produced a two-dimensional embedding of a stratified, fixed-seed sample of 3,000 plays from 2023–2024. We projected 1,000 plays from 2025 into the same map using features only. The optional dependency is pinned to upstream commit `461a8058`, and the full sample runs in under a minute.
+Dr. Kerby suggested RF-PHATE [@rfphate; @rfphate_repo] to look for distinct kinds of fourth-down situations. It combines random-forest geometry- and accuracy-preserving (RF-GAP) proximities [@rfgap] with the PHATE embedding [@phate]. We trained a 500-tree random forest to predict the historical decision from the pre-snap features. The forest's RF-GAP proximities then produced a two-dimensional embedding of a stratified, fixed-seed sample of 3,000 plays from 2023–2024. We projected 1,000 plays from 2025 into the same map using features only. The optional dependency is pinned to upstream commit `461a8058`, and the full sample runs in under a minute.
 
 ```{python}
 #| label: fig-rfphate
@@ -411,43 +417,34 @@ These are associations and model-based predictions from observational data. They
 
 # Ethics and data sharing
 
-The public dataset contains only NFL game events from nflverse (CC BY 4.0), with attribution. It includes team codes but no player names or personal data. PFF data are licensed and were used only for a local audit; the published workflow, dataset, and app do not need them. The app is a planning aid that shows its uncertainty and abstentions. It should not be presented as telling a coach what to do, especially in situations where expected points are the wrong objective.
+The public dataset contains only NFL game events from nflverse (CC BY 4.0), with attribution. It includes team codes but no player names or personal data. The repository includes an anonymized, trimmed PFF fourth-down export (`data/processed/data_complete.csv`), shared with permission. It supports only the optional crosswalk audit; the published workflow, analysis dataset, and app do not use it. The app is a planning aid that shows its uncertainty and abstentions. It should not be presented as telling a coach what to do, especially in situations where expected points are the wrong objective.
 
 # Group member contributions
 
-::: {.callout-warning}
-## To be confirmed by the team before submission
-This statement is drafted from the Git history and must be confirmed or edited by Jackson and Bryson.
-:::
-
-- **Bryson Evans** supplied the PFF fourth-down export used for the crosswalk audit and proposed the three-model design: conversion probability, field-goal probability, and punt outcome combined into expected EPA. He built and tuned the first random-forest conversion model (`scripts/analysis/model_conversion_probability.py`) and suggested PHATE for finding obvious-decision situations.
-- **Jackson Justice** set up the repository. He built the team-strength ratings, the PFF join, the public nflverse modeling dataset and its validation, the short-yardage comparison, and the first Streamlit dashboard. He also completed the final modeling, app, website, and documentation with AI assistance (see below).
-- Both members reviewed methodology, wrote the proposal and progress materials, and are responsible for the final results.
+- **Bryson Evans** supplied the anonymized PFF fourth-down export used for the crosswalk audit. He reviewed data provenance, the PFF–nflverse matching, and the package code. He proposed the three-model design (conversion probability, field-goal probability, and punt outcome combined into expected EPA), built and tuned the first random-forest conversion model (`scripts/analysis/model_conversion_probability.py`), and suggested PHATE for finding situations where the decision is obvious. He co-wrote the proposal and progress materials, took part in the consultation with Dr. Kerby, and reviewed the final report, website, and app.
+- **Jackson Justice** set up the repository and built the team-strength ratings, the PFF join, the public nflverse modeling dataset and its validation, the short-yardage comparison, and the first Streamlit dashboard. He completed the final modeling, app, website, and documentation with AI assistance (see below).
+- Both members reviewed the methodology, wrote the proposal and progress materials, and are responsible for the final results.
 
 # Use of AI assistance
 
-::: {.callout-warning}
-## To be completed by the team before submission
-List any AI use before December 15, 2026 that is not described here.
-:::
+We used **Claude Code** (Anthropic) throughout the project, from early December through December 15, 2026, to help write and revise code and documentation. That work included:
 
-The final completion pass on December 15, 2026 used **Claude Code** (Anthropic) to:
+- the team-strength and dataset-building code, the PFF crosswalk audit, and the Streamlit prototype
+- the implementation plan
+- the final completion pass: extending the dataset with field-goal and punt outcomes, the `features`, `models`, and `field` modules, the evaluation and RF-PHATE scripts, the pytest suite, the multipage Streamlit app, and this website
 
-- extend the dataset with field-goal and punt outcomes
-- implement the `features`, `models`, and `field` modules and the evaluation and RF-PHATE scripts
-- write the pytest suite
-- rebuild the Streamlit app as a multipage decision assistant
-- draft this website
+The team set the research questions, chose the data sources, and directed the analysis plan: the temporal split, the three outcome models, and RF-PHATE as Dr. Kerby recommended. We reviewed the AI-assisted work before accepting it.
 
-The team directed the analysis plan, including the temporal split, the outcome models, and RF-PHATE as recommended by Dr. Kerby. Verification:
+How we verified the results:
 
-- Every reported number is computed by code that runs when this site is built.
-- Automated tests cover field-position conversions, outcome labels, probability bounds, the expected-EPA arithmetic, abstention rules, and the app's handling of invalid and empty inputs.
+- Every number in this report is computed by code that runs when the site is built.
+- Automated tests cover field-position conversions, outcome labels, probability bounds, the expected-EPA arithmetic, the abstention rules, and the app's handling of invalid and empty inputs.
+- The data build validates its labels and joins, and a fresh clone of the repository rebuilt a byte-identical dataset from the public nflverse downloads.
 - Punt-result labels were spot-checked against raw play descriptions.
+- We confirmed that nflverse EPA nets out the opponent's possession after a score.
 - Model choices were made on 2024 before the 2025 evaluation.
-- Scenario predictions were checked against football intuition, such as fourth-and-1 at midfield versus fourth-and-10 at a team's own 20.
-
-The team should review the code and the conclusions and be able to explain both.
+- Scenario predictions were checked against football intuition.
+- Citations were checked against publisher and Crossref records.
 
 # References {.unnumbered}
 

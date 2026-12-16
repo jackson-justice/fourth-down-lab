@@ -10,6 +10,7 @@ title: "Data access and dictionary"
 | `data/processed/team_strength.csv` | Pregame offense and defense EPA-per-play ratings for every team and week. | [GitHub](https://github.com/jackson-justice/fourth-down-lab/raw/main/data/processed/team_strength.csv) |
 | `data/processed/rfphate_embedding.csv` | Generated RF-PHATE coordinates for a fixed-seed sample (3,000 development plays, 1,000 projected 2025 plays). | [GitHub](https://github.com/jackson-justice/fourth-down-lab/raw/main/data/processed/rfphate_embedding.csv) |
 | `results/*.csv` | Generated model-selection, 2025 holdout, calibration, and action-value tables. | [GitHub](https://github.com/jackson-justice/fourth-down-lab/tree/main/results) |
+| `data/processed/data_complete.csv` | Anonymized, trimmed PFF fourth-down export, shared with permission; used only by the optional audit. | [GitHub](https://github.com/jackson-justice/fourth-down-lab/blob/main/data/processed/data_complete.csv) |
 | `data/raw/play_by_play_{2023,2024,2025}.parquet` | **Raw source** nflverse play-by-play snapshots. Not committed; the build script downloads them. | [nflverse release](https://github.com/nflverse/nflverse-data/releases/tag/pbp) |
 
 **Raw**: nflverse play-by-play snapshots (downloaded). **Prepared**: `team_strength.csv` and `fourth_down_modeling.parquet` (built by our scripts). **Generated**: the RF-PHATE embedding and `results/` tables.
@@ -26,7 +27,7 @@ title: "Data access and dictionary"
 | `team_strength.csv` | `fa19a433ab16309bf8e31d3359de5fc6a50c0dfac5453887efbb35bd8de9f3a5` |
 | `fourth_down_modeling.parquet` (output) | `569261e1cafaac4ffedb89b229b2e6dedc2870c31d7e7d5abdb31c37cac4cf78` |
 
-- **Pro Football Focus (PFF)** fourth-down exports were used only for a local audit that matched 12,259 PFF regular-season rows to nflverse by game and GSIS play ID. PFF data are not needed for any public step and are not part of the published dataset.
+- **Pro Football Focus (PFF)**: an anonymized, trimmed fourth-down export (`data/processed/data_complete.csv`) is included with permission. It is used only by the optional audit that matched 12,259 PFF regular-season rows to nflverse by game and GSIS play ID. No public step needs it, and it is not part of the analysis dataset.
 
 ## Reproduce the data
 

@@ -84,19 +84,20 @@ Run every command from the repository root, in order. Steps 1–2 are optional, 
 
 | Path | Contents | Status |
 |---|---|---|
-| `data/raw/` | nflverse play-by-play snapshots (`play_by_play_YYYY.parquet`), downloaded by step 2. Restricted PFF files stay here and are ignored by Git. | Raw, not committed |
+| `data/raw/` | nflverse play-by-play snapshots (`play_by_play_YYYY.parquet`), downloaded by step 2. The optional PFF audit writes its crosswalk here. | Raw, not committed |
+| `data/processed/data_complete.csv` | Anonymized, trimmed PFF fourth-down export (shared with permission), used only by the optional audit | Source, committed |
 | `data/processed/team_strength.csv` | Pregame team ratings | Prepared, committed |
 | `data/processed/fourth_down_modeling.parquet` | **Main analysis dataset**, one row per eligible fourth-down snap | Prepared, committed |
 | `data/processed/rfphate_embedding.csv` | RF-PHATE coordinates for a fixed-seed sample | Generated, committed |
 | `results/` | Model selection and evaluation tables | Generated, committed |
 
-The full data dictionary, exclusions, collection dates, and hashes are on the [data page](https://jackson-justice.github.io/fourth-down-lab/data.html). Sources: [nflverse play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) under [CC BY 4.0](https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md). PFF exports are licensed. They were used only for an optional local audit and are not needed by any public step.
+The full data dictionary, exclusions, collection dates, and hashes are on the [data page](https://jackson-justice.github.io/fourth-down-lab/data.html). Sources: [nflverse play-by-play](https://github.com/nflverse/nflverse-data/releases/tag/pbp) under [CC BY 4.0](https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md). `data/processed/data_complete.csv` is an anonymized, trimmed PFF export included with permission. It is used only by the optional audit below and is not needed by any public step.
 
 <details>
-<summary>Optional PFF audit (collaborators with PFF access only)</summary>
+<summary>Optional PFF audit</summary>
 
 ```sh
-uv run --locked python scripts/acquisition/build_modeling_data.py --pff path/to/pff_fourth_downs.csv
+uv run --locked python scripts/acquisition/build_modeling_data.py --pff data/processed/data_complete.csv
 uv run --locked python -m fourth_down.join_team_strength   # legacy PFF join; reads data/processed/data_complete.csv
 ```
 

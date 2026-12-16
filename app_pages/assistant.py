@@ -133,12 +133,12 @@ for card, option in zip(cards, ACTIONS):
         st.caption(f"{support[option]} comparable attempts, 2023–2025")
 
 st.subheader("Why", anchor=False)
-breakeven = prediction["go_breakeven_probability"]
+breakeven = result["go_breakeven"]
 attempts, made = support["go_for_it"], support["go_conversions"]
 lines = []
-if pd.notna(breakeven) and result["supported"] and "go_for_it" in result["supported"]:
+if pd.notna(breakeven) and "go_for_it" in result["supported"]:
     lines.append(
-        f"Going for it beats the best kick in expected points when the conversion probability exceeds "
+        f"Going for it beats the best supported kick in expected points when the conversion probability exceeds "
         f"**{breakeven:.0%}**. The model estimates **{prediction['conversion_probability']:.0%}**."
     )
 if attempts:

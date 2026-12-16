@@ -416,7 +416,6 @@ def predict_actions(bundle: FourthDownModels, situations: pd.DataFrame) -> pd.Da
     p, k = out["conversion_probability"], out["fg_probability"]
     out["epa_go_for_it"] = p * out["epa_go_success"] + (1 - p) * out["epa_go_failure"]
     out["epa_field_goal"] = k * out["epa_fg_made"] + (1 - k) * out["epa_fg_missed"]
-    out["epa_punt"] = out["epa_punt"]
     in_range = situations["kick_distance"].le(bundle.max_kick_distance)
     out.loc[~in_range, ["fg_probability", "epa_field_goal"]] = np.nan
 
@@ -435,8 +434,9 @@ def recommend(bundle: FourthDownModels, situation_row: pd.Series, prediction: pd
 
     Returns ``action`` (or ``None`` when the evidence is insufficient), the EPA
     ``margin`` over the next-best supported action, ``toss_up`` (margin, rounded
-    to 0.01 points, below ``CLOSE_CALL_EPA``), ``support`` counts, ``supported``
-    actions, and a list of ``notes`` explaining every caveat.
+    to 0.01 points, below ``CLOSE_CALL_EPA``), ``go_breakeven`` (conversion
+    probability at which going for it ties the best *supported* kick), ``support``
+    counts, ``supported`` actions, and a list of ``notes`` explaining every caveat.
     """
     notes = []
     support = support_counts(bundle.training, situation_row["yardline_100"], situation_row["ydstogo"])
@@ -457,10 +457,15 @@ def recommend(bundle: FourthDownModels, situation_row: pd.Series, prediction: pd
     if late_close:
         notes.append("Late, one-score game: win probability, not expected points, is the better objective here.")
 
+    kicks = [values[a] for a in ("field_goal", "punt") if a in supported]
+    spread = prediction["epa_go_success"] - prediction["epa_go_failure"]
+    go_breakeven = (
+        float(np.clip((max(kicks) - prediction["epa_go_failure"]) / spread, 0, 1)) if kicks and spread > 0 else np.nan
+    )
     if garbage or "go_for_it" not in supported or len(supported) < 2:
         return {
-            "action": None, "margin": np.nan, "toss_up": False, "support": support,
-            "supported": supported, "notes": notes,
+            "action": None, "margin": np.nan, "toss_up": False, "go_breakeven": go_breakeven,
+            "support": support, "supported": supported, "notes": notes,
         }
     ranked = sorted(supported, key=lambda a: values[a], reverse=True)
     margin = values[ranked[0]] - values[ranked[1]]
@@ -471,8 +476,8 @@ def recommend(bundle: FourthDownModels, situation_row: pd.Series, prediction: pd
             f"less than the {CLOSE_CALL_EPA:.2f} threshold we treat as meaningful."
         )
     return {
-        "action": ranked[0], "margin": margin, "toss_up": toss_up, "support": support,
-        "supported": supported, "notes": notes,
+        "action": ranked[0], "margin": margin, "toss_up": toss_up, "go_breakeven": go_breakeven,
+        "support": support, "supported": supported, "notes": notes,
     }
 
 

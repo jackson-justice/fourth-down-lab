@@ -45,9 +45,17 @@ Due: December 16, 2026, 11:59 p.m. Update the status column as work is verified.
 | Fresh-clone verification | see final report |
 | Deployment | needs Jackson: push/merge, `quarto publish gh-pages website`, Streamlit Cloud app (subdomain `fourth-down-lab`) |
 
-## Open items for Jackson
+## Final review (Dec 15, evening)
 
-- Confirm contribution statement and AI-use disclosure callouts in `website/report.qmd` (marked "To be confirmed").
-- Decide on tracked PFF file `data/processed/data_complete.csv`.
-- Verify the RF-GAP citation details in `website/references.bib`; the "Rhodes et al., 2026" DOI in `implementation-plan.md` was not verified and is not cited on the site.
-- After deploying, confirm the app URL `https://fourth-down-lab.streamlit.app` matches (it is linked from the site and README).
+- Contributions and AI disclosure finalized with Jackson (Claude Code used throughout Dec 4–15; Bryson's provenance review, consultation, docs, and review added).
+- PFF export `data_complete.csv` stays tracked; Jackson confirmed sharing permission. Public workflow verified without it (tests pass, identical dataset hash).
+- Citations verified via Crossref/publisher: Romer 2006, PHATE 2019, RF-GAP 2023 (TPAMI 45(9)), RF-PHATE paper (Nat. Comput. Sci. 6(7):732–752, 2026).
+- EPA check: nflverse nets out the post-score kickoff (made FG EPA + EP ≈ 2.05). Break-even now uses supported kicks only; EPA-gap analysis restricted to supported situations.
+- Link check: internal links/anchors OK; GitHub raw/tree 404s resolve after merge to main; DOI links block bots; Streamlit subdomain availability unknown until deploy.
+
+## Remaining (deployment, needs Jackson)
+
+1. Push branch, merge to main.
+2. `uv run --locked quarto publish gh-pages website`; Pages source = gh-pages.
+3. Streamlit Community Cloud: main, `streamlit_app.py`, Python 3.12, subdomain `fourth-down-lab` (if taken, update links in website/_quarto.yml, index.qmd, report.qmd, app_pages/about.py, README).
+4. Tag final commit; submit Pages URL.
