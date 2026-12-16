@@ -3,7 +3,7 @@
 BYU STAT 386 final project by Jackson Justice and Bryson Evans. We built a custom dataset of every eligible NFL fourth down from the 2023–2025 regular seasons, studied how teams choose among going for it, punting, and kicking a field goal, and turned the results into a tablet-friendly decision-support app.
 
 - **Project website (start here):** <https://jackson-justice.github.io/fourth-down-lab/>
-- **Streamlit app:** <https://fourth-down-lab.streamlit.app>
+- **Streamlit app:** <https://fourth-down-lab-stat386.streamlit.app>
 - **Repository:** <https://github.com/jackson-justice/fourth-down-lab>
 
 Research questions:
@@ -121,7 +121,7 @@ On [Streamlit Community Cloud](https://share.streamlit.io), create an app from t
 - branch `main`
 - main file `streamlit_app.py`
 - Python 3.12 under Advanced settings
-- custom subdomain `fourth-down-lab`
+- custom subdomain `fourth-down-lab-stat386` (deployed at <https://fourth-down-lab-stat386.streamlit.app/>)
 
 Dependencies come from `uv.lock`, with `requirements.txt` (exported by `uv export --no-dev`) as a fallback. That file installs the package with `-e .`. The app reads only committed files under `data/processed/` and `results/`, and it fits its models when it first starts (about 10 seconds).
 

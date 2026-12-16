@@ -6,7 +6,7 @@ toc: false
 
 NFL coaches face a fourth down on nearly every drive that stalls. They can **go for it**, **kick a field goal**, or **punt**. We built a custom dataset of every eligible fourth down from the 2023–2025 NFL regular seasons, explored how those decisions depend on the game situation, and turned the results into a sideline decision-support app designed for a tablet.
 
-[Launch the decision assistant](https://fourth-down-lab.streamlit.app){.app-button}
+[Launch the decision assistant](https://fourth-down-lab-stat386.streamlit.app){.app-button}
 [Read the technical report](report.qmd){.app-button .secondary}
 [GitHub repository](https://github.com/jackson-justice/fourth-down-lab){.app-button .secondary}
 
@@ -24,7 +24,7 @@ NFL coaches face a fourth down on nearly every drive that stalls. They can **go 
 | [Tutorial](tutorial.qmd) | Install the `fourth_down` package, load the data, summarize decisions, and score a fourth-down situation. The code runs every time the site is built. |
 | [Package reference](reference.qmd) | The public functions, their arguments, return values, and assumptions. |
 | [Data](data.qmd) | Download links, sources, collection dates, reproduction commands, and the data dictionary. |
-| [Streamlit app](https://fourth-down-lab.streamlit.app) | Decision assistant with a football-field view, historical explorer, team aggressiveness, and the RF-PHATE map. |
+| [Streamlit app](https://fourth-down-lab-stat386.streamlit.app) | Decision assistant with a football-field view, historical explorer, team aggressiveness, and the RF-PHATE map. |
 
 ## Team
 

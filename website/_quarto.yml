@@ -23,7 +23,7 @@ website:
     right:
       - text: "Launch the app"
         icon: rocket-takeoff
-        href: https://fourth-down-lab.streamlit.app
+        href: https://fourth-down-lab-stat386.streamlit.app
       - icon: github
         href: https://github.com/jackson-justice/fourth-down-lab
         aria-label: GitHub repository
