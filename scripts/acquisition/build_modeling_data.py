@@ -41,7 +41,8 @@ def load_season(season: int, raw_dir: Path) -> pd.DataFrame:
         or regular["game_id"].nunique() != 272
     ):
         raise ValueError(f"Expected 272 regular-season games across 18 weeks in {snapshot}")
-    return regular_fourth_downs(regular)
+    regular_fourth_downs(regular)  # Validate play keys early.
+    return regular.reset_index(drop=True)
 
 
 def write_parquet(frame: pd.DataFrame, path: Path) -> None:
@@ -65,6 +66,7 @@ def main() -> None:
 
     args.raw_dir.mkdir(parents=True, exist_ok=True)
     pbp = pd.concat((load_season(season, args.raw_dir) for season in SEASONS), ignore_index=True)
+    print(f"Read {len(pbp):,} regular-season play records")
     with args.ratings.open("rb") as file:
         print(f"{args.ratings.name} SHA-256 {file_digest(file, 'sha256').hexdigest()}")
     data = prepare_modeling_data(pbp, pd.read_csv(args.ratings))
@@ -75,7 +77,7 @@ def main() -> None:
         linked = data[list(PLAY_KEY)].merge(crosswalk, on=list(PLAY_KEY), how="left", validate="one_to_one", indicator=True)
         audit_path = args.raw_dir / "pff_nflverse_crosswalk.parquet"
         write_parquet(crosswalk, audit_path)
-        print(f"Matched {len(crosswalk):,} PFF rows to {len(pbp):,} nflverse fourth-down records")
+        print(f"Matched {len(crosswalk):,} PFF rows to {len(regular_fourth_downs(pbp)):,} nflverse fourth-down records")
         print(f"Modeling rows without a PFF match: {linked['_merge'].ne('both').sum():,}")
         print(f"Modeling rows with a PFF penalty flag: {linked['pff_penalty_recorded'].eq(True).sum():,}")
         action_mismatch = linked["pff_decision"].ne(linked["nflverse_decision"]) & linked["_merge"].eq("both")

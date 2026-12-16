@@ -1,0 +1,452 @@
+---
+title: "Technical report: fourth-down decisions in the NFL, 2023–2025"
+author: "Jackson Justice and Bryson Evans"
+date: "December 2026"
+bibliography: references.bib
+format:
+  html:
+    code-fold: true
+    code-summary: "Show code"
+    number-sections: true
+    toc-depth: 2
+---
+
+```{python}
+#| label: setup
+import numpy as np
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+
+from fourth_down import (
+    calibration_table, compare_candidates, evaluate_action_values, fit_outcome_models,
+    group_field_position, load_modeling_data, model_cohort, predict_actions,
+    summarize_decision_rates, team_go_over_expected, wilson_interval,
+)
+from fourth_down import support_counts
+from fourth_down.models import MIN_SUPPORT, outcome_subsets, out_of_season_decision_probabilities
+
+COLORS = {"go_for_it": "#2e7d32", "punt": "#1565c0", "field_goal": "#ef6c00"}
+LABELS = {"go_for_it": "Go for it", "punt": "Punt", "field_goal": "Field goal"}
+LAYOUT = dict(template="plotly_white", font=dict(size=13), margin=dict(t=40, l=10, r=10, b=10),
+              legend=dict(orientation="h", y=1.08))
+plays = load_modeling_data()
+pct = lambda x: f"{100 * x:.0f}%"
+```
+
+# Motivation and research questions
+
+On fourth down, an NFL offense must choose between going for it, attempting a field goal, and punting. The choice is one of the most visible strategic decisions in football. A decade of public analytics work argues that coaches have been too conservative: Romer's study of NFL fourth downs found teams kicked far more often than an expected-points analysis supported [@romer2006], and models such as nflverse's `nfl4th` now publish real-time recommendations [@nfl4th]. Teams have become more aggressive, but decisions still vary widely by situation and by team.
+
+We asked three questions:
+
+1. How do NFL fourth-down decisions change with yards to gain, field position, score, quarter, and team?
+2. Which teams go for it more often in comparable situations?
+3. How do fourth-down conversion rates differ across situations?
+
+Our applied goal was a **sideline decision-support tool** that a coach could use on a tablet. It compares the expected points of each option and is honest about where historical data cannot support a comparison. Scope: NFL regular seasons 2023–2025, using only public data in the reproducible workflow.
+
+# Fourth-down decisions in context
+
+Three quantities are easy to confuse, and the analysis keeps them separate:
+
+- **Go-for-it rate**: the share of *all* eligible fourth downs on which a team went for it. It describes coaching **behavior**.
+- **Conversion rate**: the share of *attempts* that gained a first down or touchdown. It is conditional on choosing to go, so it describes **outcomes among selected plays**.
+- **Expected points added (EPA)**: the change in nflverse's expected points from before to after the play, from the offense's perspective, including points scored on the play [@nflfastr]. It measures the **value** of what happened.
+
+Historical behavior is not evidence of optimal behavior, and an observed conversion rate is not the conversion probability a team would have had on plays where it chose to kick.
+
+# Data sources and acquisition
+
+The public workflow uses only **nflverse play-by-play** releases for 2022–2025 [@nflverse], distributed under CC BY 4.0. A build script downloads the season files, records their SHA-256 hashes, and validates that each season has 272 regular-season games across 18 weeks. Snapshots were retrieved on December 10, 2026. A second script builds **pregame team-strength ratings** from the same source.
+
+We also had an anonymized, trimmed **Pro Football Focus (PFF)** fourth-down export, included in the repository with permission. We used it only for an optional audit that matched all 12,259 regular-season PFF rows to nflverse by game and GSIS play ID. The audit found that the sources agree on every retained action. Clock differences were at most 9 seconds, and distance and field position differed on two rows each. No public step requires PFF data. Full details, hashes, and the data dictionary are on the [Data page](data.qmd).
+
+# Custom dataset construction
+
+The analysis dataset is not available in this form from any source. It combines play-level nflverse records with team ratings we constructed and outcome fields we derived.
+
+- **Cohort.** We kept regular-season fourth downs that were executed runs, passes, punts, or field goals with a clean snap. We removed penalties, no-plays, deleted plays, and aborted snaps, along with five plays reviewed against public recaps (punters hit before the kick, intentional safeties, a botched hold). Fakes that tried to gain a first down count as going for it. The result is `{python} f"{len(plays):,}"` plays from `{python} plays["game_id"].nunique()` games.
+- **Labels.** Conversion comes from nflverse's adjudicated converted and failed flags, cross-checked against first downs and offensive touchdowns. Two plays that gained the distance but ended in a lost fumble are correctly labeled failures. Field-goal success comes from the kick result, with blocks counted as misses.
+- **Punt outcomes.** We added the receiving team's starting spot by finding the next snap in the same half. The build labels each punt as a normal change of possession, a return touchdown, a recovery by the punting team (muffs and fumbled returns, which we spot-checked against play descriptions), or the end of the half.
+- **Team strength.** For each team and week, offensive EPA per play and defensive EPA allowed per play use only *earlier* completed weeks plus a prior equal to two average games of the previous season. This prevents same-game and future-game leakage.
+
+```{python}
+#| label: tbl-cohort
+#| tbl-cap: "Eligible fourth downs by season and decision."
+counts = pd.crosstab(plays["season"], plays["decision"], margins=True, margins_name="All")
+counts = counts.rename(columns=LABELS)[["Go for it", "Punt", "Field goal", "All"]]
+counts
+```
+
+# Cleaning, joins, exclusions, and features
+
+**Joins.** Team ratings are merged on season, week, and team with a many-to-one validation. Every row received both ratings, and the build stops with an error on any missing or non-finite pre-snap feature.
+
+**Duplicates and consistency.** The game and play key is verified unique. Action flags must agree with play type, the score margin must equal the offense score minus the defense score, and field position must be between 1 and 99.
+
+**Missing values.** No pre-snap feature is missing. Outcome fields are *structurally* missing for actions they do not apply to; conversion, for instance, is null for kicks.
+
+**Pre- versus post-decision variables.** Model inputs come only from the twelve pre-snap features (`PRE_PLAY_FEATURES`) and two deterministic transforms: seconds left in the half and kick distance (`yardline_100 + 17`). The decision, outcomes, and realized EPA are never predictors.
+
+**Modeling cohort.** Models use regulation plays (overtime has different rules and few plays) and exclude garbage time, which Bryson defined as trailing by 17 or more with five minutes or less left. In those situations expected points are a poor objective.
+
+# Exploratory analysis
+
+The descriptive analysis uses all three seasons. Uncertainty intervals are 95% Wilson intervals, which treat plays as independent. Plays cluster within games, so they are somewhat too narrow; a game-level bootstrap is used for the key one-versus-two-yard comparison.
+
+## Distance: fourth-and-1 versus fourth-and-2
+
+```{python}
+#| label: fig-distance
+#| fig-cap: "Go-for-it rate (all fourth downs) and conversion rate (attempts only) by yards to gain, 2023–2025. Error bars are 95% Wilson intervals."
+short = plays.loc[plays["ydstogo"].le(10)]
+s = summarize_decision_rates(short, "ydstogo")
+fig = go.Figure()
+for name, rate, num, den, color in (("Go-for-it rate", "go_rate", "attempts", "plays", "#2e7d32"),
+                                     ("Conversion rate", "conversion_rate", "conversions", "attempts", "#455a64")):
+    lo, hi = wilson_interval(s[num], s[den])
+    y = s[rate].to_numpy(dtype=float)
+    fig.add_bar(x=s.index.astype(int), y=y, name=name, marker_color=color,
+                error_y=dict(type="data", symmetric=False, array=hi - y, arrayminus=y - lo, thickness=1),
+                customdata=s[[num, den]].to_numpy(dtype=int),
+                hovertemplate="%{y:.1%} (%{customdata[0]} of %{customdata[1]})<extra>" + name + "</extra>")
+fig.update_layout(**LAYOUT, barmode="group", height=380, xaxis_title="Yards to gain", yaxis_tickformat=".0%",
+                  yaxis_range=[0, 1])
+fig.show()
+one, two = s.loc[1], s.loc[2]
+```
+
+Distance is the strongest driver of the decision. Teams went for it on **`{python} pct(one.go_rate)`** of fourth-and-1 plays (`{python} int(one.attempts)` of `{python} int(one.plays)`) but only **`{python} pct(two.go_rate)`** of fourth-and-2 plays. Conversion among attempts fell far less, from `{python} pct(one.conversion_rate)` to `{python} pct(two.conversion_rate)`. One extra yard roughly cuts aggressiveness by `{python} f"{100 * (one.go_rate - two.go_rate):.0f}"` percentage points while lowering success by only about `{python} f"{100 * (one.conversion_rate - two.conversion_rate):.0f}"` points.
+
+```{python}
+#| label: bootstrap
+rng = np.random.default_rng(42)
+pair = plays.loc[plays["ydstogo"].isin([1, 2])]
+per_game = summarize_decision_rates(pair, "game_id", "ydstogo")[["plays", "attempts", "conversions"]].unstack(fill_value=0)
+per_game = per_game.reindex(plays["game_id"].unique(), fill_value=0).to_numpy(dtype=float)
+draws = rng.integers(0, len(per_game), size=(2000, len(per_game)))
+totals = np.stack([per_game[d].sum(axis=0) for d in draws])  # columns: plays1, plays2, att1, att2, conv1, conv2
+go_gap = totals[:, 2] / totals[:, 0] - totals[:, 3] / totals[:, 1]
+cv_gap = totals[:, 4] / totals[:, 2] - totals[:, 5] / totals[:, 3]
+go_ci, cv_ci = np.quantile(go_gap, [0.025, 0.975]), np.quantile(cv_gap, [0.025, 0.975])
+```
+
+A bootstrap that resamples whole games (2,000 resamples) gives a 95% interval of `{python} f"{100*go_ci[0]:.0f}–{100*go_ci[1]:.0f}"` percentage points for the go-rate gap and `{python} f"{100*cv_ci[0]:.0f}–{100*cv_ci[1]:.0f}"` points for the conversion gap. The behavioral drop is several times larger than the drop in success. Part of the difference is selection: teams that go for it on fourth-and-2 may do so in more favorable spots. [Section @sec-epa-gap] asks whether expected points justify the drop.
+
+## Field position and the "no man's land"
+
+```{python}
+#| label: fig-heatmap
+#| fig-cap: "Go-for-it rate by yards to gain and field position, 2023–2025. Cells with fewer than 15 plays are blank."
+h = plays.assign(
+    dist=pd.cut(plays["ydstogo"], [0, 1, 2, 3, 5, 7, 10, 99], labels=["1", "2", "3", "4–5", "6–7", "8–10", "11+"]),
+    field=pd.cut(plays["yardline_100"], [0, 10, 20, 30, 40, 50, 60, 70, 80, 100],
+                 labels=["Opp 1–10", "Opp 11–20", "Opp 21–30", "Opp 31–40", "Opp 41–50", "Own 40–49",
+                         "Own 30–39", "Own 20–29", "Own 1–19"]),
+)
+g = summarize_decision_rates(h, "dist", "field")
+rate = g["go_rate"].where(g["plays"].ge(15)).unstack()
+n = g["plays"].unstack().fillna(0).astype(int)
+fig = go.Figure(go.Heatmap(z=rate.to_numpy(dtype=float), x=rate.columns.astype(str), y=rate.index.astype(str),
+                           colorscale="Greens", zmin=0, zmax=1, text=n.to_numpy(),
+                           texttemplate="%{z:.0%}", colorbar=dict(title="Go rate", tickformat=".0%"),
+                           hovertemplate="%{y} yards, %{x}: %{z:.1%} of %{text} plays<extra></extra>"))
+fig.update_layout(**LAYOUT, height=420, xaxis_title="Field position (offense moving toward the opponent's goal)",
+                  yaxis_title="Yards to gain", yaxis_autorange="reversed")
+fig.show()
+nml = plays.loc[plays["yardline_100"].between(30, 40)]
+nml_mix = nml["decision"].value_counts(normalize=True)
+```
+
+Field position changes which kick is available. Deep in their own territory, teams punt unless only a yard or two is needed. Inside the opponent's 20, field goals dominate except at very short distances, where going for a touchdown is attractive. Between the opponent's 30 and 40, field goals become long and punts net few yards. In this "no man's land," teams went for it on `{python} pct(nml_mix.get("go_for_it", 0))` of plays, kicked field goals on `{python} pct(nml_mix.get("field_goal", 0))`, and punted on `{python} pct(nml_mix.get("punt", 0))`. Aggressiveness there rises sharply as distance falls.
+
+## Score and game time
+
+```{python}
+#| label: fig-score
+#| fig-cap: "Go-for-it rate by score margin, fourth quarter versus quarters 1–3 (regulation, 2023–2025)."
+reg = plays.loc[plays["qtr"].le(4)]
+reg = reg.assign(
+    period=np.where(reg["qtr"].eq(4), "Fourth quarter", "Quarters 1–3"),
+    score=pd.cut(reg["score_differential"], [-99, -9, -4, -1, 0, 3, 8, 99],
+                 labels=["Trail 9+", "Trail 4–8", "Trail 1–3", "Tied", "Lead 1–3", "Lead 4–8", "Lead 9+"]),
+)
+sc = summarize_decision_rates(reg, "period", "score").reset_index()
+fig = px.line(sc, x="score", y="go_rate", color="period", markers=True,
+              color_discrete_map={"Fourth quarter": "#2e7d32", "Quarters 1–3": "#9e9e9e"},
+              hover_data={"plays": True, "attempts": True}, labels={"go_rate": "Go-for-it rate", "score": "Score margin (offense)"})
+fig.update_traces(line_width=2, marker_size=9)
+fig.update_layout(**LAYOUT, height=360, yaxis_tickformat=".0%", legend_title_text="")
+fig.show()
+q4 = sc.loc[sc["period"].eq("Fourth quarter")].set_index("score")
+```
+
+Score matters mostly late. In quarters 1–3 the go-for-it rate changes little with the margin. In the fourth quarter, teams trailing by 9 or more went for it on `{python} pct(q4.loc["Trail 9+", "go_rate"])` of fourth downs, compared with `{python} pct(q4.loc["Lead 4–8", "go_rate"])` when leading by 4–8. Much of this reflects the clock: a trailing team may not get the ball back. These are exactly the situations where win probability, not expected points, is the right objective.
+
+## Season trend
+
+```{python}
+#| label: tbl-season
+#| tbl-cap: "Go-for-it and conversion rates by season."
+season = summarize_decision_rates(plays, "season")[["plays", "attempts", "go_rate", "conversion_rate"]]
+season.style.format({"go_rate": "{:.1%}", "conversion_rate": "{:.1%}"})
+```
+
+Aggressiveness rose from `{python} pct(season.loc[2023, "go_rate"])` in 2023 to `{python} pct(season.loc[2025, "go_rate"])` in 2025. Conversion rates show no clear trend. Three seasons are too few to separate a league trend from year-to-year noise or changes in the situations teams faced.
+
+## Team aggressiveness in comparable situations
+
+To compare teams fairly, we need a benchmark for how often a league-typical coach would go for it in each team's situations. We fit the historical-decision random forest (described in [Section @sec-models]) **without team identity**, using each season's plays predicted from a model trained on the other two seasons, so no play predicts itself. A team's *go rate over expected* is its actual attempts minus the sum of these probabilities, divided by its fourth downs.
+
+```{python}
+#| label: fig-teams
+#| fig-cap: "Go-for-it rate over expected by team, regulation plays 2023–2025. Bars show ±1.96 standard errors assuming independent plays."
+probs = out_of_season_decision_probabilities(plays)
+teams = team_go_over_expected(probs, probs["p_go_for_it"]).reset_index()
+order = teams.sort_values("go_over_expected_pp")
+fig = go.Figure(go.Bar(x=order["go_over_expected_pp"], y=order["team"], orientation="h",
+                       marker_color=np.where(order["go_over_expected_pp"] > 0, "#2e7d32", "#9e9e9e"),
+                       error_x=dict(type="data", array=1.96 * order["standard_error_pp"], thickness=1)))
+fig.update_layout(**LAYOUT, height=720, xaxis_title="Go-for-it rate over expected (percentage points)")
+fig.show()
+top, bottom = teams.iloc[0], teams.iloc[-1]
+```
+
+`{python} top.team` stands out: it went for it `{python} f"{top.go_over_expected_pp:+.1f}"` percentage points more often than comparable situations predict (`{python} int(top.attempts)` attempts vs. `{python} f"{top.expected_attempts:.0f}"` expected). `{python} bottom.team` was the most conservative at `{python} f"{bottom.go_over_expected_pp:+.1f}"` points. Most teams' intervals overlap zero or one another, so the ranking in the middle of the chart is not reliable. The benchmark includes team-strength ratings, so it compares teams with similar offenses and opponents. Aggressiveness says nothing about whether those decisions were good.
+
+## Conversion rates across situations
+
+```{python}
+#| label: tbl-conversion
+#| tbl-cap: "Conversion rate among actual attempts by distance band and field position, 2023–2025 (cells with at least 20 attempts)."
+cv = plays.loc[plays["decision"].eq("go_for_it")].assign(
+    dist=pd.cut(plays["ydstogo"], [0, 1, 2, 3, 5, 10, 99], labels=["1", "2", "3", "4–5", "6–10", "11+"]),
+    field=group_field_position(plays["yardline_100"]),
+)
+t = summarize_decision_rates(cv, "dist", "field")
+t["conversion_rate"].where(t["attempts"].ge(20)).unstack().style.format("{:.0%}", na_rep="—")
+```
+
+Conversion probability falls steadily with distance. Within a distance band, field position matters less, although attempts close to the goal line face compressed defenses. These rates come from plays teams *chose* to attempt, so they likely overstate what a team would achieve if it went for it in every situation.
+
+# Modeling methodology {#sec-models}
+
+Bryson proposed answering "what should a coach do?" with three outcome models: conversion probability, field-goal success probability, and punt result. The models combine into the expected EPA of each action. We kept that structure, added expected-EPA models for each outcome, and selected every model using a temporal split.
+
+| Model | Trained on | Candidates compared |
+|---|---|---|
+| Conversion probability | Go-for-it attempts | base rate; logistic regression (log distance, field position, goal-to-go); logistic regression with all 12 pre-snap features; Bryson's random forest on the 12 features (500 trees, min leaf 20) with and without `class_weight="balanced"` |
+| Field-goal success | Field-goal attempts | base rate; logistic in kick distance; spline-logistic |
+| Punt landing spot | Punts with a normal change of possession | mean net yards; cubic spline in field position; gradient boosting |
+| Expected EPA after each outcome | Converted, failed, made, missed, and all punts | mean; spline linear model; gradient boosting |
+| Historical decision (3-class) | All plays | class frequency; multinomial logistic; random forest |
+
+**Action values.** For a pre-snap state *x*, all from the offense's perspective:
+
+- Go for it: *p(x)* · E[EPA | convert, *x*] + (1 − *p(x)*) · E[EPA | fail, *x*]
+- Field goal: *q(x)* · E[EPA | make, *x*] + (1 − *q(x)*) · E[EPA | miss, *x*]
+- Punt: E[EPA | punt, *x*]
+
+nflverse EPA subtracts the pre-snap expected points and includes points scored on the play, so the three values share the same baseline and nothing is double-counted. Possession changes are already built in: a failed attempt, missed kick, or punt is valued by the opponent's expected points at the new spot. For scores, nflverse also nets out the opponent's possession after the kickoff. We checked this in the 2024 data, where a made field goal's EPA plus its pre-snap expected points averages 2.05 points rather than 3. The punt value is a regression of *realized* punt EPA. It therefore averages over the whole distribution of punt results, including touchbacks, returns, blocks, muffs, and return touchdowns, instead of plugging in the expected points of the average landing spot. The separate punt-spot model is used to describe the likely field position.
+
+**Validation design.** We trained every candidate on 2023 and compared them on 2024, then froze the choices. We refit the frozen choices on 2023–2024 and evaluated them once on 2025. Games never straddle splits. 2025 was not used to select these models. However, it is not a pristine holdout: the team inspected 2025 during data-quality checks, and Bryson's earlier exploratory conversion model used a random game split that pooled all three seasons. The deployed app refits the frozen models on all three seasons.
+
+# Validation and predictive performance
+
+```{python}
+#| label: tbl-selection
+#| tbl-cap: "Model selection: trained on 2023, evaluated on 2024 (probability models)."
+sel = compare_candidates(plays, (2023,), (2024,), models=["conversion", "field_goal"])
+sel[["model", "candidate", "n_train", "n", "log_loss", "brier", "roc_auc"]].round(3)
+```
+
+```{python}
+#| label: tbl-test
+#| tbl-cap: "Final check: frozen models and baselines trained on 2023–2024, evaluated once on 2025."
+test = compare_candidates(plays, (2023, 2024), (2025,), models=["conversion", "field_goal", "punt_spot", "decision"])
+keep = {"conversion": ["base_rate", "logistic_distance"], "field_goal": ["base_rate", "logistic_distance"],
+        "punt_spot": ["mean_net_yards", "spline_field_position"], "decision": ["class_frequency", "random_forest"]}
+test = test.loc[[c in keep[m] for m, c in zip(test["model"], test["candidate"])]]
+test[["model", "candidate", "n", "log_loss", "brier", "roc_auc", "mae", "rmse", "accuracy"]].round(3)
+conv = test.set_index(["model", "candidate"]).loc[("conversion", "logistic_distance")]
+```
+
+**Conversion.** On 2024, the simple logistic model on distance, field position, and goal-to-go beat every random forest and the all-features logistic model on log loss and Brier score. Bryson's class-balanced forest had the worst log loss of the fitted models, because reweighting the classes pulls predicted probabilities away from the observed conversion rate. Adding team ratings, score, and clock did not help, so the deployed conversion model ignores them. On 2025 it reached a log loss of `{python} f"{conv.log_loss:.3f}"` (Brier `{python} f"{conv.brier:.3f}"`, AUC `{python} f"{conv.roc_auc:.2f}"`). Discrimination is modest: the outcome of a single fourth-down play is hard to predict from situation alone.
+
+**Field goals.** Kick distance alone gives a clear improvement over the base rate. The spline version was only 0.004 better in 2024 log loss, so we kept the monotone logistic curve. A spline can bend in unrealistic ways at long distances.
+
+**Punts.** The spline in field position predicts the receiving team's start about 6.5 yards off on average in 2025, compared with 7.3 yards for a constant net punt.
+
+**Decision model.** The random forest predicts the historical choice with about 89% accuracy on 2025, compared with about 49% for always guessing punt. Fourth-down behavior is highly predictable from the situation.
+
+```{python}
+#| label: fig-calibration
+#| fig-cap: "Calibration on 2025: mean predicted probability versus observed rate in eight equal-size bins. Points on the diagonal are well calibrated; bars are ±2 binomial standard errors."
+bundle = fit_outcome_models(plays, seasons=(2023, 2024))
+holdout = outcome_subsets(model_cohort(plays.loc[plays["season"].eq(2025)]))
+fig = go.Figure()
+fig.add_scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(color="#bdbdbd", dash="dash"), showlegend=False)
+for name, color, label in (("conversion", "#2e7d32", "Conversion"), ("field_goal", "#ef6c00", "Field goal")):
+    X, y = holdout[name]
+    ct = calibration_table(y, bundle.models[name].predict_proba(X)[:, 1], n_bins=8)
+    fig.add_scatter(x=ct["mean_predicted"], y=ct["observed_rate"], mode="markers+lines", name=label,
+                    marker=dict(size=9, color=color), line=dict(color=color, width=2),
+                    error_y=dict(type="data", array=2 * ct["standard_error"], thickness=1))
+fig.update_layout(**LAYOUT, height=400, xaxis_title="Mean predicted probability", yaxis_title="Observed rate",
+                  xaxis_range=[0, 1.02], yaxis_range=[0, 1.05])
+fig.show()
+```
+
+Both probability models track the diagonal on 2025, with every bin within about two standard errors of its observed rate. The middle 90% of conversion predictions span about 27% to 73%, similar to the range of observed conversion rates across distances.
+
+```{python}
+#| label: tbl-actions
+#| tbl-cap: "Factual check on 2025: predicted versus realized EPA for the action actually taken (trained on 2023–2024)."
+evaluate_action_values(bundle, plays.loc[plays["season"].eq(2025)]).round(3)
+```
+
+We can only check the action a team actually took, because what would have happened under a different choice is never observed. On average the models are close: mean predicted and realized EPA differ by less than 0.07 points for each action. Play by play, though, their error is essentially the same as a constant-per-action baseline. A single fourth-down play's EPA swings by several points, so the value of these models is in *comparing actions in a situation*, not in predicting individual plays. This check also cannot validate the counterfactual comparison itself, which rests on the no-unmeasured-confounding assumption discussed under Limitations.
+
+# Does expected points explain the fourth-and-1 versus fourth-and-2 gap? {#sec-epa-gap}
+
+Dr. Kerby asked whether EPA explains why teams go for it so much less on fourth-and-2 than on fourth-and-1. We scored every regulation fourth down with the models refit on 2023–2025. For each play we compared the expected EPA of going for it with that of the best kicking option. We used the same support rule as the app, keeping only plays where going for it and at least one kick have 10 or more comparable historical attempts, and checked how often going for it rated higher.
+
+```{python}
+#| label: fig-gap
+#| fig-cap: "Share of situations where going for it has the highest expected EPA (model) versus the share where teams actually went for it, by yards to gain. Regulation plays outside garbage time, 2023–2025, limited to situations where going for it and at least one kick have 10+ comparable attempts."
+full = fit_outcome_models(plays, seasons=(2023, 2024, 2025))
+cohort = model_cohort(plays)
+pred = predict_actions(full, cohort)
+# Compare only options the app would estimate: at least MIN_SUPPORT comparable attempts.
+counts = pd.DataFrame([support_counts(full.training, y, d) for y, d in zip(cohort["yardline_100"], cohort["ydstogo"])],
+                      index=cohort.index)
+ok = {a: counts[a].ge(MIN_SUPPORT) & pred[f"epa_{a}"].notna() for a in ("go_for_it", "field_goal", "punt")}
+best_kick = pd.concat([pred["epa_field_goal"].where(ok["field_goal"]), pred["epa_punt"].where(ok["punt"])], axis=1).max(axis=1)
+comparable = ok["go_for_it"] & best_kick.notna()
+scored = cohort.assign(advantage=pred["epa_go_for_it"] - best_kick, favored=pred["epa_go_for_it"] > best_kick,
+                       went=cohort["decision"].eq("go_for_it"), p=pred["conversion_probability"]).loc[comparable]
+by_dist = scored.loc[scored["ydstogo"].le(6)].groupby("ydstogo").agg(
+    plays=("went", "size"), go_favored=("favored", "mean"), went_for_it=("went", "mean"),
+    mean_advantage=("advantage", "mean"), mean_conversion_probability=("p", "mean"))
+long = by_dist[["go_favored", "went_for_it"]].reset_index().melt("ydstogo", var_name="series", value_name="share")
+long["series"] = long["series"].map({"go_favored": "EPA favors going for it", "went_for_it": "Teams went for it"})
+fig = px.line(long, x="ydstogo", y="share", color="series", markers=True,
+              color_discrete_map={"EPA favors going for it": "#455a64", "Teams went for it": "#2e7d32"},
+              labels={"ydstogo": "Yards to gain", "share": "Share of fourth downs", "series": ""})
+fig.update_traces(line_width=2, marker_size=9)
+fig.update_layout(**LAYOUT, height=380, yaxis_tickformat=".0%", yaxis_range=[0, 1.02])
+fig.show()
+b1, b2 = by_dist.loc[1], by_dist.loc[2]
+by_dist.round(3)
+```
+
+The supported situations make up `{python} pct(comparable.mean())` of regulation plays outside garbage time. The answer from our models is **no**. The average expected-EPA advantage of going for it over the best kick is `{python} f"{b1.mean_advantage:+.2f}"` points on fourth-and-1 and `{python} f"{b2.mean_advantage:+.2f}"` on fourth-and-2. Going for it rates highest in `{python} pct(b1.go_favored)` and `{python} pct(b2.go_favored)` of those situations. Yet teams actually went for it on `{python} pct(b1.went_for_it)` and `{python} pct(b2.went_for_it)`. Although conversion probability drops by about `{python} f"{100 * (b1.mean_conversion_probability - b2.mean_conversion_probability):.0f}"` points, a successful fourth-and-2 conversion gains more yards and keeps a drive alive at similar value. As a result, the expected-points case for going for it barely changes between one and two yards.
+
+Several explanations remain plausible, and our data cannot separate them. Coaches may weigh the downside of a visible failure more than its expected-points cost. They may care about win probability rather than points. Or the plays they kicked on may have had unobserved disadvantages (personnel, weather, matchup) that the model cannot see. Across all supported regulation fourth downs, the model favored going for it in `{python} pct(scored["favored"].mean())` of situations. In those favored situations, teams actually went for it only `{python} pct(scored.loc[scored["favored"], "went"].mean())` of the time. That gap matches the published finding that NFL coaches remain more conservative than expected-points analysis suggests [@romer2006; @nfl4th].
+
+# RF-PHATE: the geometry of fourth-down decisions
+
+Dr. Kerby suggested RF-PHATE [@rfphate; @rfphate_repo] to look for distinct kinds of fourth-down situations. It combines random-forest geometry- and accuracy-preserving (RF-GAP) proximities [@rfgap] with the PHATE embedding [@phate]. We trained a 500-tree random forest to predict the historical decision from the pre-snap features. The forest's RF-GAP proximities then produced a two-dimensional embedding of a stratified, fixed-seed sample of 3,000 plays from 2023–2024. We projected 1,000 plays from 2025 into the same map using features only. The optional dependency is pinned to upstream commit `461a8058`, and the full sample runs in under a minute.
+
+```{python}
+#| label: fig-rfphate
+#| fig-cap: "RF-PHATE embedding of 3,000 development plays colored by the actual decision (left) and by the share of each play's 25 nearest neighbors that made the majority decision (right)."
+from plotly.subplots import make_subplots
+emb = pd.read_csv("../data/processed/rfphate_embedding.csv")
+dev = emb.loc[emb["split"].str.startswith("development")]
+fig = make_subplots(rows=1, cols=2, subplot_titles=("Actual decision", "Neighborhood agreement"), horizontal_spacing=0.06)
+for decision, color in COLORS.items():
+    d = dev.loc[dev["decision"].eq(decision)]
+    fig.add_scatter(x=d["rfphate_1"], y=d["rfphate_2"], mode="markers", name=LABELS[decision],
+                    marker=dict(size=4, color=color, opacity=0.7), row=1, col=1)
+fig.add_scatter(x=dev["rfphate_1"], y=dev["rfphate_2"], mode="markers", showlegend=False,
+                marker=dict(size=4, color=dev["neighbor_majority_share"], colorscale="RdYlGn", cmin=0.33, cmax=1,
+                            colorbar=dict(title="Agreement", x=1.02, len=0.8)), row=1, col=2)
+fig.update_xaxes(showticklabels=False); fig.update_yaxes(showticklabels=False)
+fig.update_layout(**LAYOUT, height=440)
+fig.show()
+contested = dev.loc[dev["neighbor_majority_share"].lt(0.6)]
+```
+
+```{python}
+#| label: tbl-rfphate
+#| tbl-cap: "Situations in consistent versus contested neighborhoods (median values; development sample)."
+dev = dev.assign(region=np.where(dev["neighbor_majority_share"].lt(0.6), "Contested (<60% agree)",
+                                 np.where(dev["neighbor_majority_share"].ge(0.95), "Consensus (≥95% agree)", "In between")))
+summary = dev.groupby("region").agg(
+    plays=("decision", "size"), yards_to_gain=("ydstogo", "median"), yards_to_opp_goal=("yardline_100", "median"),
+    score_margin=("score_differential", "median"), go_share=("decision", lambda d: d.eq("go_for_it").mean()),
+    fg_share=("decision", lambda d: d.eq("field_goal").mean()), punt_share=("decision", lambda d: d.eq("punt").mean()))
+summary.round(2)
+```
+
+The map has three broad arms that match the three decisions. That shape is **expected by construction**: the forest was trained on the decision labels, so the separation is not independent evidence of natural clusters. The more useful information is in where the arms meet. In consensus regions, at least 95% of a play's neighbors made the same choice; these are long-distance punts from deep in a team's own territory and short field goals. `{python} len(contested)` of `{python} len(dev)` sampled plays (`{python} pct(len(contested) / len(dev))`) sit in contested regions where no decision reaches 60% of neighbors. Those plays cluster at short-to-medium distances (median `{python} f"{contested['ydstogo'].median():.0f}"` yards) around the opponent's 35 (median `{python} f"{contested['yardline_100'].median():.0f}"` yards to go). That is the same no-man's-land region the descriptive analysis identified, and it is where the decision assistant most often calls a toss-up.
+
+Agreement among coaches is not evidence that their decisions were right. RF-PHATE here is an exploratory visualization; recommendations come from the expected-EPA models, not from the embedding. We did not test stability across seeds and sample sizes beyond the single reproducible run, which is a limitation.
+
+# Decision-support methodology
+
+The [Streamlit app](https://fourth-down-lab.streamlit.app) turns the models into a tablet-friendly decision assistant. A user enters the ball position, yards to gain, score margin, quarter, and clock. Teams and timeouts are optional and affect only the "what coaches usually do" estimate, because validation showed they do not improve the outcome models. The app shows:
+
+- the field, with the line of scrimmage, line to gain, and predicted punt landing range
+- the conversion and field-goal probabilities and the expected EPA of each option
+- the break-even conversion probability, and comparable historical attempts with a Wilson interval
+- a labeled recommendation
+
+The app abstains rather than guess. It reports no estimate for a field goal beyond the longest attempted kick in the data, excludes any option with fewer than 10 comparable historical attempts, and gives no recommendation in garbage time. It calls a toss-up when the top two options differ by less than 0.2 expected points, a judgment-based threshold, and it warns that win probability matters more late in one-score games. Invalid inputs, such as more yards to gain than the distance to the goal line, produce an error message instead of a prediction.
+
+# Conclusions
+
+1. **Decisions depend most on distance, then field position, then score and clock (question 1).** Going for it is the default only on fourth-and-1 (`{python} pct(one.go_rate)`). Behavior shifts sharply by the second yard, field position determines which kick is realistic, and score matters mainly in the fourth quarter. League aggressiveness rose over 2023–2025.
+2. **Teams differ in comparable situations (question 2).** Measured against a league-typical benchmark, `{python} top.team` was clearly the most aggressive team, and a few teams were clearly conservative. Most teams cannot be ranked confidently with three seasons of data.
+3. **Conversion rates fall steadily with distance and vary less with field position (question 3).** The fall from fourth-and-1 to fourth-and-2 is much smaller than the fall in willingness to try, and our expected-points models do not justify that behavioral drop.
+
+These are associations and model-based predictions from observational data. They show what has happened and what expected points imply. They do not show that following the recommendations would win more games.
+
+**Next steps.** Model win probability late in close games. Add kicker, weather, and roof data to the field-goal and punt models. Quantify uncertainty in action values with a game-level bootstrap. Check RF-PHATE stability across seeds and samples.
+
+# Limitations
+
+- **EPA is not win probability.** Expected points ignore how the score and clock shape the value of a possession; Dr. Kerby flagged this as the main conceptual limitation.
+- **Selection bias and limited overlap.** Each outcome model learns only from plays where that action was chosen. Teams choose actions for reasons we do not observe, and some state–action combinations are rare (going for it on 4th-and-long in a team's own territory, punting near the goal line). We require support counts and abstain, but the remaining estimates still assume no unmeasured confounding.
+- **Upstream EPA model vintage.** nflverse EPA comes from a fitted expected-points model whose training seasons may postdate some of our plays. Our team ratings use only earlier weeks, but EPA as an outcome inherits whatever the upstream model learned.
+- **Measurement.** Clean-snap filtering removes penalties and botched kicks, so action values describe executed plays. Punt "landing spots" are the next snap, which can include a penalty on the return.
+- **Uncertainty.** Wilson intervals treat plays as independent. The app does not yet propagate model uncertainty into the expected-EPA values; its toss-up threshold is a judgment call.
+- **Generalization.** Three regular seasons; results may not transfer to other rule environments, the playoffs, or college football.
+
+# Ethics and data sharing
+
+The public dataset contains only NFL game events from nflverse (CC BY 4.0), with attribution. It includes team codes but no player names or personal data. The repository includes an anonymized, trimmed PFF fourth-down export (`data/processed/data_complete.csv`), shared with permission. It supports only the optional crosswalk audit; the published workflow, analysis dataset, and app do not use it. The app is a planning aid that shows its uncertainty and abstentions. It should not be presented as telling a coach what to do, especially in situations where expected points are the wrong objective.
+
+# Group member contributions
+
+- **Bryson Evans** supplied the anonymized PFF fourth-down export used for the crosswalk audit. He reviewed data provenance, the PFF–nflverse matching, and the package code. He proposed the three-model design (conversion probability, field-goal probability, and punt outcome combined into expected EPA), built and tuned the first random-forest conversion model (`scripts/analysis/model_conversion_probability.py`), and suggested PHATE for finding situations where the decision is obvious. He co-wrote the proposal and progress materials, took part in the consultation with Dr. Kerby, and reviewed the final report, website, and app.
+- **Jackson Justice** set up the repository and built the team-strength ratings, the PFF join, the public nflverse modeling dataset and its validation, the short-yardage comparison, and the first Streamlit dashboard. He completed the final modeling, app, website, and documentation with AI assistance (see below).
+- Both members reviewed the methodology, wrote the proposal and progress materials, and are responsible for the final results.
+
+# Use of AI assistance
+
+We used **Claude Code** (Anthropic) throughout the project, from early December through December 15, 2026, to help write and revise code and documentation. That work included:
+
+- the team-strength and dataset-building code, the PFF crosswalk audit, and the Streamlit prototype
+- the implementation plan
+- the final completion pass: extending the dataset with field-goal and punt outcomes, the `features`, `models`, and `field` modules, the evaluation and RF-PHATE scripts, the pytest suite, the multipage Streamlit app, and this website
+
+The team set the research questions, chose the data sources, and directed the analysis plan: the temporal split, the three outcome models, and RF-PHATE as Dr. Kerby recommended. We reviewed the AI-assisted work before accepting it.
+
+How we verified the results:
+
+- Every number in this report is computed by code that runs when the site is built.
+- Automated tests cover field-position conversions, outcome labels, probability bounds, the expected-EPA arithmetic, the abstention rules, and the app's handling of invalid and empty inputs.
+- The data build validates its labels and joins, and a fresh clone of the repository rebuilt a byte-identical dataset from the public nflverse downloads.
+- Punt-result labels were spot-checked against raw play descriptions.
+- We confirmed that nflverse EPA nets out the opponent's possession after a score.
+- Model choices were made on 2024 before the 2025 evaluation.
+- Scenario predictions were checked against football intuition.
+- Citations were checked against publisher and Crossref records.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::

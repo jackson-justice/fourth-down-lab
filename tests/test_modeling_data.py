@@ -18,6 +18,7 @@ class ModelingDataTests(unittest.TestCase):
             "qtr": 4, "quarter_seconds_remaining": 800, "game_seconds_remaining": 800,
             "goal_to_go": 0, "posteam_timeouts_remaining": 3, "defteam_timeouts_remaining": 2,
             "posteam_score": 19, "defteam_score": 22, "score_differential": -3,
+            "game_half": "Half2", "field_goal_result": None,
         }
         self.ratings = pd.DataFrame({
             "season": [2023, 2023], "week": [13, 13], "team": ["TEN", "IND"],

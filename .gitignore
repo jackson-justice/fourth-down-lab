@@ -35,3 +35,9 @@ dist/
 
 # Rebuildable join of the two processed inputs
 /data/processed/fourth_down_with_team_strength.csv
+
+# Quarto build output (published with `quarto publish gh-pages`)
+/website/_site/
+/website/.quarto/
+/website/*_files/
+**/*.quarto_ipynb
