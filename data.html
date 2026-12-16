@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Data access and dictionary – Fourth Down Lab</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-574f58f4068bb8f43535e6e9c10c5508.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">Fourth Down Lab</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./report.html"> 
+<span class="menu-text">Technical report</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./tutorial.html"> 
+<span class="menu-text">Tutorial</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./reference.html"> 
+<span class="menu-text">Package reference</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./data.html" aria-current="page"> 
+<span class="menu-text">Data</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://fourth-down-lab-stat386.streamlit.app"> <i class="bi bi-rocket-takeoff" role="img">
+</i> 
+<span class="menu-text">Launch the app</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jackson-justice/fourth-down-lab"> <i class="bi bi-github" role="img" aria-label="GitHub repository">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#files" id="toc-files" class="nav-link active" data-scroll-target="#files">Files</a></li>
+  <li><a href="#sources-license-and-collection" id="toc-sources-license-and-collection" class="nav-link" data-scroll-target="#sources-license-and-collection">Sources, license, and collection</a></li>
+  <li><a href="#reproduce-the-data" id="toc-reproduce-the-data" class="nav-link" data-scroll-target="#reproduce-the-data">Reproduce the data</a></li>
+  <li><a href="#cohort-and-exclusions" id="toc-cohort-and-exclusions" class="nav-link" data-scroll-target="#cohort-and-exclusions">Cohort and exclusions</a></li>
+  <li><a href="#data-dictionary-fourth_down_modeling.parquet" id="toc-data-dictionary-fourth_down_modeling.parquet" class="nav-link" data-scroll-target="#data-dictionary-fourth_down_modeling.parquet">Data dictionary: <code>fourth_down_modeling.parquet</code></a></li>
+  <li><a href="#team-strength-table-team_strength.csv" id="toc-team-strength-table-team_strength.csv" class="nav-link" data-scroll-target="#team-strength-table-team_strength.csv">Team-strength table: <code>team_strength.csv</code></a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Data access and dictionary</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="files" class="level2">
+<h2 class="anchored" data-anchor-id="files">Files</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Role</th>
+<th>Download</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>data/processed/fourth_down_modeling.parquet</code></td>
+<td><strong>Main analysis dataset.</strong> One row per eligible fourth-down snap, 2023–2025 regular seasons (11,074 rows, 27 columns).</td>
+<td><a href="https://github.com/jackson-justice/fourth-down-lab/raw/main/data/processed/fourth_down_modeling.parquet">GitHub</a></td>
+</tr>
+<tr class="even">
+<td><code>data/processed/team_strength.csv</code></td>
+<td>Pregame offense and defense EPA-per-play ratings for every team and week.</td>
+<td><a href="https://github.com/jackson-justice/fourth-down-lab/raw/main/data/processed/team_strength.csv">GitHub</a></td>
+</tr>
+<tr class="odd">
+<td><code>data/processed/rfphate_embedding.csv</code></td>
+<td>Generated RF-PHATE coordinates for a fixed-seed sample (3,000 development plays, 1,000 projected 2025 plays).</td>
+<td><a href="https://github.com/jackson-justice/fourth-down-lab/raw/main/data/processed/rfphate_embedding.csv">GitHub</a></td>
+</tr>
+<tr class="even">
+<td><code>results/*.csv</code></td>
+<td>Generated model-selection, 2025 holdout, calibration, and action-value tables.</td>
+<td><a href="https://github.com/jackson-justice/fourth-down-lab/tree/main/results">GitHub</a></td>
+</tr>
+<tr class="odd">
+<td><code>data/processed/data_complete.csv</code></td>
+<td>Anonymized, trimmed PFF fourth-down export, shared with permission; used only by the optional audit.</td>
+<td><a href="https://github.com/jackson-justice/fourth-down-lab/blob/main/data/processed/data_complete.csv">GitHub</a></td>
+</tr>
+<tr class="even">
+<td><code>data/raw/play_by_play_{2023,2024,2025}.parquet</code></td>
+<td><strong>Raw source</strong> nflverse play-by-play snapshots. Not committed; the build script downloads them.</td>
+<td><a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp">nflverse release</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Raw</strong>: nflverse play-by-play snapshots (downloaded). <strong>Prepared</strong>: <code>team_strength.csv</code> and <code>fourth_down_modeling.parquet</code> (built by our scripts). <strong>Generated</strong>: the RF-PHATE embedding and <code>results/</code> tables.</p>
+</section>
+<section id="sources-license-and-collection" class="level2">
+<h2 class="anchored" data-anchor-id="sources-license-and-collection">Sources, license, and collection</h2>
+<ul>
+<li><strong>nflverse play-by-play</strong> (<a href="https://github.com/nflverse/nflverse-data/releases/tag/pbp">release</a>, <a href="https://nflfastr.com/reference/fast_scraper.html">field definitions</a>), released under <a href="https://github.com/nflverse/nflverse-data/blob/main/LICENSE.md">CC BY 4.0</a>, which permits redistribution with attribution. Snapshots retrieved December 10, 2026. Release assets can be revised upstream, so the build prints SHA-256 hashes of its inputs:</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Input</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>play_by_play_2023.parquet</code></td>
+<td><code>110cff7521eb00d6c93b9b9fce34676687158b069e917b93943518fd8b0db053</code></td>
+</tr>
+<tr class="even">
+<td><code>play_by_play_2024.parquet</code></td>
+<td><code>01c6467c21672ef192dcd1cff42604be378dcda4fa7476f3d0f7c0e509775a3f</code></td>
+</tr>
+<tr class="odd">
+<td><code>play_by_play_2025.parquet</code></td>
+<td><code>4137176d4fd558c95a9d857509452ac22c1b3d043a963471aff5fb66c666c7ce</code></td>
+</tr>
+<tr class="even">
+<td><code>team_strength.csv</code></td>
+<td><code>fa19a433ab16309bf8e31d3359de5fc6a50c0dfac5453887efbb35bd8de9f3a5</code></td>
+</tr>
+<tr class="odd">
+<td><code>fourth_down_modeling.parquet</code> (output)</td>
+<td><code>569261e1cafaac4ffedb89b229b2e6dedc2870c31d7e7d5abdb31c37cac4cf78</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Pro Football Focus (PFF)</strong>: an anonymized, trimmed fourth-down export (<code>data/processed/data_complete.csv</code>) is included with permission. It is used only by the optional audit that matched 12,259 PFF regular-season rows to nflverse by game and GSIS play ID. No public step needs it, and it is not part of the analysis dataset.</li>
+</ul>
+</section>
+<section id="reproduce-the-data" class="level2">
+<h2 class="anchored" data-anchor-id="reproduce-the-data">Reproduce the data</h2>
+<p>From the repository root (see the <a href="https://github.com/jackson-justice/fourth-down-lab#readme">README</a> for setup):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--locked</span> python scripts/acquisition/build_team_strength.py   <span class="co"># optional: rebuild ratings (downloads 2022–2025 pbp)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run <span class="at">--locked</span> python scripts/acquisition/build_modeling_data.py   <span class="co"># downloads 2023–2025 pbp and writes the parquet</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>No credentials or environment variables are required.</p>
+</section>
+<section id="cohort-and-exclusions" class="level2">
+<h2 class="anchored" data-anchor-id="cohort-and-exclusions">Cohort and exclusions</h2>
+<p>Unit of observation: <strong>one eligible fourth-down snap</strong> in a 2023–2025 NFL regular-season game. Of 12,481 nflverse regular-season fourth-down records, we removed 815 with another play type (mostly no-plays and kneels), 587 runs, passes, punts, or field goals with a penalty, deleted play, or aborted snap, and five plays reviewed against public game recaps (two punters hit before the kick, two intentional safeties, one botched field-goal hold). Fakes that tried to gain a first down count as going for it. The models further restrict to regulation (quarters 1–4) and drop garbage time (trailing by 17+ with five minutes or less left).</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Season</th>
+<th style="text-align: right;">Go for it</th>
+<th style="text-align: right;">Punt</th>
+<th style="text-align: right;">Field goal</th>
+<th style="text-align: right;">Total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2023</td>
+<td style="text-align: right;">771</td>
+<td style="text-align: right;">2,092</td>
+<td style="text-align: right;">988</td>
+<td style="text-align: right;">3,851</td>
+</tr>
+<tr class="even">
+<td>2024</td>
+<td style="text-align: right;">751</td>
+<td style="text-align: right;">1,870</td>
+<td style="text-align: right;">1,013</td>
+<td style="text-align: right;">3,634</td>
+</tr>
+<tr class="odd">
+<td>2025</td>
+<td style="text-align: right;">857</td>
+<td style="text-align: right;">1,757</td>
+<td style="text-align: right;">975</td>
+<td style="text-align: right;">3,589</td>
+</tr>
+<tr class="even">
+<td>All</td>
+<td style="text-align: right;">2,379</td>
+<td style="text-align: right;">5,719</td>
+<td style="text-align: right;">2,976</td>
+<td style="text-align: right;">11,074</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="data-dictionary-fourth_down_modeling.parquet" class="level2">
+<h2 class="anchored" data-anchor-id="data-dictionary-fourth_down_modeling.parquet">Data dictionary: <code>fourth_down_modeling.parquet</code></h2>
+<p>“Timing” says whether a value is known <strong>before</strong> the snap (usable as a model input) or only <strong>after</strong> it (an outcome). Missing values are stored as nulls; “Structural” means the field does not apply to that action.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Type</th>
+<th>Units / values</th>
+<th>Definition</th>
+<th>Timing</th>
+<th>Missing</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>game_id</code></td>
+<td>string</td>
+<td>e.g.&nbsp;<code>2023_01_ARI_WAS</code></td>
+<td>nflverse game identifier; groups plays for uncertainty.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td><code>play_id</code></td>
+<td>integer</td>
+<td></td>
+<td>nflverse play identifier, unique within a game.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td><code>season</code>, <code>week</code></td>
+<td>integer</td>
+<td>2023–2025; 1–18</td>
+<td>Season and regular-season week. Defines temporal splits.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td><code>game_date</code></td>
+<td>string</td>
+<td><code>YYYY-MM-DD</code></td>
+<td>Game date.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td><code>home_team</code>, <code>away_team</code></td>
+<td>string</td>
+<td>nflverse codes</td>
+<td>Host and visiting teams.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td><code>posteam</code>, <code>defteam</code></td>
+<td>string</td>
+<td>nflverse codes</td>
+<td>Offense (deciding team) and defense.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td><code>ydstogo</code></td>
+<td>float</td>
+<td>yards (≥ 1)</td>
+<td>Yards to the line to gain.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td><code>yardline_100</code></td>
+<td>float</td>
+<td>yards (1–99)</td>
+<td>Yards from the line of scrimmage to the <strong>opponent’s</strong> goal line; 75 = own 25, 25 = opponent 25. The package uses this convention everywhere.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td><code>goal_to_go</code></td>
+<td>float</td>
+<td>0/1</td>
+<td>1 when the line to gain is the goal line (<code>ydstogo == yardline_100</code>).</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td><code>qtr</code></td>
+<td>float</td>
+<td>1–5</td>
+<td>Quarter; 5 is overtime.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td><code>quarter_seconds_remaining</code>, <code>game_seconds_remaining</code></td>
+<td>float</td>
+<td>seconds</td>
+<td>Clock before the snap. In overtime, <code>game_seconds_remaining</code> is the overtime clock.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td><code>score_differential</code></td>
+<td>float</td>
+<td>points</td>
+<td>Offense score minus defense score before the snap.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td><code>posteam_timeouts_remaining</code>, <code>defteam_timeouts_remaining</code></td>
+<td>float</td>
+<td>0–3</td>
+<td>Timeouts before the snap.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td><code>offense_is_home</code></td>
+<td>int</td>
+<td>0/1</td>
+<td>1 if the offense is the home team.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td><code>offensive_epa_per_play</code></td>
+<td>float</td>
+<td>points per play</td>
+<td>Offense’s pregame EPA per run or pass: previous-season prior (scaled to two games) plus completed weeks of the current season.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td><code>defensive_epa_allowed_per_play</code></td>
+<td>float</td>
+<td>points per play</td>
+<td>Opposing defense’s pregame EPA allowed per run or pass, same method.</td>
+<td>Before</td>
+<td>None</td>
+</tr>
+<tr class="odd">
+<td><code>decision</code></td>
+<td>string</td>
+<td><code>go_for_it</code>, <code>punt</code>, <code>field_goal</code></td>
+<td>Historical action taken.</td>
+<td>Decision</td>
+<td>None</td>
+</tr>
+<tr class="even">
+<td><code>converted</code></td>
+<td>nullable int</td>
+<td>0/1</td>
+<td>1 if a go-for-it play gained a first down or offensive touchdown (nflverse adjudication).</td>
+<td>After</td>
+<td>Structural for kicks</td>
+</tr>
+<tr class="odd">
+<td><code>fg_made</code></td>
+<td>nullable int</td>
+<td>0/1</td>
+<td>1 if a field goal was good; 0 for missed or blocked.</td>
+<td>After</td>
+<td>Structural for non-field goals</td>
+</tr>
+<tr class="even">
+<td><code>punt_result</code></td>
+<td>string</td>
+<td><code>opponent_ball</code>, <code>return_touchdown</code>, <code>punting_team_ball</code>, <code>half_ended</code></td>
+<td>What happened after a punt, from the next snap in the same half.</td>
+<td>After</td>
+<td>Structural for non-punts</td>
+</tr>
+<tr class="odd">
+<td><code>punt_receiving_yardline_100</code></td>
+<td>nullable float</td>
+<td>yards (1–99)</td>
+<td>Receiving team’s yards to the punting team’s goal line at its first snap (80 = receiving team’s own 20).</td>
+<td>After</td>
+<td>Structural for non-punts; null unless <code>punt_result == "opponent_ball"</code></td>
+</tr>
+<tr class="even">
+<td><code>observed_epa</code></td>
+<td>float</td>
+<td>points</td>
+<td>Realized nflverse EPA of the play from the offense’s perspective. Outcome only, never a predictor.</td>
+<td>After</td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<p>Derived model inputs (computed by <code>fourth_down.add_model_features</code>): <code>half_seconds_remaining</code> (seconds left in the half) and <code>kick_distance</code> (<code>yardline_100 + 17</code> yards).</p>
+</section>
+<section id="team-strength-table-team_strength.csv" class="level2">
+<h2 class="anchored" data-anchor-id="team-strength-table-team_strength.csv">Team-strength table: <code>team_strength.csv</code></h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>season</code>, <code>week</code>, <code>team</code></td>
+<td>Key, one row per team and regular-season week, including bye weeks.</td>
+</tr>
+<tr class="even">
+<td><code>offensive_epa_per_play</code></td>
+<td>Pregame offensive EPA per run or pass, using only earlier weeks plus a two-game prior from the previous season (2022 supplies the 2023 prior).</td>
+</tr>
+<tr class="odd">
+<td><code>defensive_epa_allowed_per_play</code></td>
+<td>Pregame EPA per run or pass allowed, same method.</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/jackson-justice\.github\.io\/fourth-down-lab\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>BYU STAT 386 final project · Jackson Justice and Bryson Evans · Data: nflverse (CC BY 4.0)</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

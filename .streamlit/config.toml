@@ -1,6 +1,0 @@
-[theme]
-primaryColor = "#2e7d32"
-baseRadius = "0.5rem"
-
-[server]
-runOnSave = false

@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Package reference: fourth_down – Fourth Down Lab</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-574f58f4068bb8f43535e6e9c10c5508.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-fixed quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">Fourth Down Lab</span>
+    </a>
+  </div>
+            <div id="quarto-search" class="" title="Search"></div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" role="menu" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="./index.html"> 
+<span class="menu-text">Home</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./report.html"> 
+<span class="menu-text">Technical report</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./tutorial.html"> 
+<span class="menu-text">Tutorial</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link active" href="./reference.html" aria-current="page"> 
+<span class="menu-text">Package reference</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="./data.html"> 
+<span class="menu-text">Data</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://fourth-down-lab-stat386.streamlit.app"> <i class="bi bi-rocket-takeoff" role="img">
+</i> 
+<span class="menu-text">Launch the app</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/jackson-justice/fourth-down-lab"> <i class="bi bi-github" role="img" aria-label="GitHub repository">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#load-and-prepare-data" id="toc-load-and-prepare-data" class="nav-link active" data-scroll-target="#load-and-prepare-data">Load and prepare data</a>
+  <ul class="collapse">
+  <li><a href="#load_modeling_datapathnone-seasonsnone" id="toc-load_modeling_datapathnone-seasonsnone" class="nav-link" data-scroll-target="#load_modeling_datapathnone-seasonsnone"><code>load_modeling_data(path=None, seasons=None)</code></a></li>
+  <li><a href="#prepare_modeling_datapbp-ratings" id="toc-prepare_modeling_datapbp-ratings" class="nav-link" data-scroll-target="#prepare_modeling_datapbp-ratings"><code>prepare_modeling_data(pbp, ratings)</code></a></li>
+  <li><a href="#pre_play_features" id="toc-pre_play_features" class="nav-link" data-scroll-target="#pre_play_features"><code>PRE_PLAY_FEATURES</code></a></li>
+  <li><a href="#audit_pff_crosswalkpff-pbp" id="toc-audit_pff_crosswalkpff-pbp" class="nav-link" data-scroll-target="#audit_pff_crosswalkpff-pbp"><code>audit_pff_crosswalk(pff, pbp)</code></a></li>
+  </ul></li>
+  <li><a href="#field-position-and-situations" id="toc-field-position-and-situations" class="nav-link" data-scroll-target="#field-position-and-situations">Field position and situations</a>
+  <ul class="collapse">
+  <li><a href="#field_position_to_yardline_100side-yard_line" id="toc-field_position_to_yardline_100side-yard_line" class="nav-link" data-scroll-target="#field_position_to_yardline_100side-yard_line"><code>field_position_to_yardline_100(side, yard_line)</code></a></li>
+  <li><a href="#yardline_100_to_field_positionyardline_100" id="toc-yardline_100_to_field_positionyardline_100" class="nav-link" data-scroll-target="#yardline_100_to_field_positionyardline_100"><code>yardline_100_to_field_position(yardline_100)</code></a></li>
+  <li><a href="#situationydstogo-yardline_100-qtr-quarter_seconds_remaining-score_differential-..." id="toc-situationydstogo-yardline_100-qtr-quarter_seconds_remaining-score_differential-..." class="nav-link" data-scroll-target="#situationydstogo-yardline_100-qtr-quarter_seconds_remaining-score_differential-..."><code>Situation(ydstogo, yardline_100, qtr, quarter_seconds_remaining, score_differential, ...)</code></a></li>
+  <li><a href="#add_model_featuresplays" id="toc-add_model_featuresplays" class="nav-link" data-scroll-target="#add_model_featuresplays"><code>add_model_features(plays)</code></a></li>
+  <li><a href="#model_cohortplays-exclude_garbage_timetrue" id="toc-model_cohortplays-exclude_garbage_timetrue" class="nav-link" data-scroll-target="#model_cohortplays-exclude_garbage_timetrue"><code>model_cohort(plays, exclude_garbage_time=True)</code></a></li>
+  </ul></li>
+  <li><a href="#historical-summaries" id="toc-historical-summaries" class="nav-link" data-scroll-target="#historical-summaries">Historical summaries</a>
+  <ul class="collapse">
+  <li><a href="#summarize_decision_ratesplays-groups" id="toc-summarize_decision_ratesplays-groups" class="nav-link" data-scroll-target="#summarize_decision_ratesplays-groups"><code>summarize_decision_rates(plays, *groups)</code></a></li>
+  <li><a href="#group_field_positionyardline_100" id="toc-group_field_positionyardline_100" class="nav-link" data-scroll-target="#group_field_positionyardline_100"><code>group_field_position(yardline_100)</code></a></li>
+  <li><a href="#wilson_intervalsuccesses-trials-z1.96" id="toc-wilson_intervalsuccesses-trials-z1.96" class="nav-link" data-scroll-target="#wilson_intervalsuccesses-trials-z1.96"><code>wilson_interval(successes, trials, z=1.96)</code></a></li>
+  <li><a href="#team_go_over_expectedplays-go_probability-teamposteam" id="toc-team_go_over_expectedplays-go_probability-teamposteam" class="nav-link" data-scroll-target="#team_go_over_expectedplays-go_probability-teamposteam"><code>team_go_over_expected(plays, go_probability, team="posteam")</code></a></li>
+  </ul></li>
+  <li><a href="#models-and-predictions" id="toc-models-and-predictions" class="nav-link" data-scroll-target="#models-and-predictions">Models and predictions</a>
+  <ul class="collapse">
+  <li><a href="#fit_outcome_modelsplays-seasons2023-2024-selectionnone-seed42" id="toc-fit_outcome_modelsplays-seasons2023-2024-selectionnone-seed42" class="nav-link" data-scroll-target="#fit_outcome_modelsplays-seasons2023-2024-selectionnone-seed42"><code>fit_outcome_models(plays, seasons=(2023, 2024), selection=None, seed=42)</code></a></li>
+  <li><a href="#predict_actionsbundle-situations" id="toc-predict_actionsbundle-situations" class="nav-link" data-scroll-target="#predict_actionsbundle-situations"><code>predict_actions(bundle, situations)</code></a></li>
+  <li><a href="#recommendbundle-situation_row-prediction" id="toc-recommendbundle-situation_row-prediction" class="nav-link" data-scroll-target="#recommendbundle-situation_row-prediction"><code>recommend(bundle, situation_row, prediction)</code></a></li>
+  <li><a href="#support_countstraining-yardline_100-ydstogo" id="toc-support_countstraining-yardline_100-ydstogo" class="nav-link" data-scroll-target="#support_countstraining-yardline_100-ydstogo"><code>support_counts(training, yardline_100, ydstogo)</code></a></li>
+  </ul></li>
+  <li><a href="#evaluation" id="toc-evaluation" class="nav-link" data-scroll-target="#evaluation">Evaluation</a>
+  <ul class="collapse">
+  <li><a href="#compare_candidatesplays-train_seasons2023-eval_seasons2024-modelsnone-seed42" id="toc-compare_candidatesplays-train_seasons2023-eval_seasons2024-modelsnone-seed42" class="nav-link" data-scroll-target="#compare_candidatesplays-train_seasons2023-eval_seasons2024-modelsnone-seed42"><code>compare_candidates(plays, train_seasons=(2023,), eval_seasons=(2024,), models=None, seed=42)</code></a></li>
+  <li><a href="#probability_metricsy_true-probability" id="toc-probability_metricsy_true-probability" class="nav-link" data-scroll-target="#probability_metricsy_true-probability"><code>probability_metrics(y_true, probability)</code></a></li>
+  <li><a href="#calibration_tabley_true-probability-n_bins10" id="toc-calibration_tabley_true-probability-n_bins10" class="nav-link" data-scroll-target="#calibration_tabley_true-probability-n_bins10"><code>calibration_table(y_true, probability, n_bins=10)</code></a></li>
+  <li><a href="#evaluate_action_valuesbundle-plays" id="toc-evaluate_action_valuesbundle-plays" class="nav-link" data-scroll-target="#evaluate_action_valuesbundle-plays"><code>evaluate_action_values(bundle, plays)</code></a></li>
+  </ul></li>
+  <li><a href="#visualization" id="toc-visualization" class="nav-link" data-scroll-target="#visualization">Visualization</a>
+  <ul class="collapse">
+  <li><a href="#football_field_figureyardline_100-ydstogo-punt_spotnone-punt_rangenone-offenseoffense-defensedefense-height380" id="toc-football_field_figureyardline_100-ydstogo-punt_spotnone-punt_rangenone-offenseoffense-defensedefense-height380" class="nav-link" data-scroll-target="#football_field_figureyardline_100-ydstogo-punt_spotnone-punt_rangenone-offenseoffense-defensedefense-height380"><code>football_field_figure(yardline_100, ydstogo, punt_spot=None, punt_range=None, offense="Offense", defense="Defense", height=380)</code></a></li>
+  </ul></li>
+  <li><a href="#command-line-scripts" id="toc-command-line-scripts" class="nav-link" data-scroll-target="#command-line-scripts">Command-line scripts</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Package reference: fourth_down</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><code>fourth_down</code> is the installable Python package in this repository (<code>src/fourth_down/</code>). The analysis scripts, the Streamlit app, this website, and the tests all import it. Install it with <code>uv sync --locked</code> from the repository root (see the <a href="./tutorial.html">tutorial</a>), then <code>import fourth_down</code>.</p>
+<p>Every function below is importable from the top level, for example <code>from fourth_down import fit_outcome_models</code>.</p>
+<p><strong>Conventions used throughout</strong></p>
+<ul>
+<li><code>yardline_100</code> is yards from the line of scrimmage to the <strong>opponent’s</strong> goal line (75 = own 25, 25 = opponent 25), matching nflverse.</li>
+<li>EPA (expected points added) is from the offense’s perspective, in points.</li>
+<li>“Plays” or “the modeling dataset” means a DataFrame with the columns in the <a href="./data.html#data-dictionary-fourth_down_modeling.parquet">data dictionary</a>.</li>
+<li>Model fitting uses regulation plays outside garbage time (<code>model_cohort</code>).</li>
+</ul>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Task</th>
+<th>Functions</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Load and prepare data</td>
+<td><code>load_modeling_data</code>, <code>prepare_modeling_data</code>, <code>PRE_PLAY_FEATURES</code>, <code>audit_pff_crosswalk</code></td>
+</tr>
+<tr class="even">
+<td>Field position and situations</td>
+<td><code>field_position_to_yardline_100</code>, <code>yardline_100_to_field_position</code>, <code>Situation</code>, <code>add_model_features</code>, <code>model_cohort</code></td>
+</tr>
+<tr class="odd">
+<td>Historical summaries</td>
+<td><code>summarize_decision_rates</code>, <code>group_field_position</code>, <code>wilson_interval</code>, <code>team_go_over_expected</code></td>
+</tr>
+<tr class="even">
+<td>Models and predictions</td>
+<td><code>fit_outcome_models</code>, <code>FourthDownModels</code>, <code>predict_actions</code>, <code>recommend</code>, <code>support_counts</code></td>
+</tr>
+<tr class="odd">
+<td>Evaluation</td>
+<td><code>compare_candidates</code>, <code>probability_metrics</code>, <code>calibration_table</code>, <code>evaluate_action_values</code></td>
+</tr>
+<tr class="even">
+<td>Visualization</td>
+<td><code>football_field_figure</code></td>
+</tr>
+</tbody>
+</table>
+<section id="load-and-prepare-data" class="level2">
+<h2 class="anchored" data-anchor-id="load-and-prepare-data">Load and prepare data</h2>
+<section id="load_modeling_datapathnone-seasonsnone" class="level3">
+<h3 class="anchored" data-anchor-id="load_modeling_datapathnone-seasonsnone"><code>load_modeling_data(path=None, seasons=None)</code></h3>
+<p>Load the analysis dataset (one row per eligible fourth-down snap).</p>
+<ul>
+<li><strong>path</strong> (<code>str | Path | None</code>): local file or URL. If omitted, searches the current directory and its parents for <code>data/processed/fourth_down_modeling.parquet</code>, then falls back to the copy on GitHub.</li>
+<li><strong>seasons</strong> (iterable of <code>int</code>, optional): keep only these seasons.</li>
+<li><strong>Returns</strong> <code>pandas.DataFrame</code>.</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>plays <span class="op">=</span> load_modeling_data(seasons<span class="op">=</span>(<span class="dv">2023</span>, <span class="dv">2024</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="prepare_modeling_datapbp-ratings" class="level3">
+<h3 class="anchored" data-anchor-id="prepare_modeling_datapbp-ratings"><code>prepare_modeling_data(pbp, ratings)</code></h3>
+<p>Build the analysis dataset from raw nflverse play-by-play rows and the team-strength table. This is what <code>scripts/acquisition/build_modeling_data.py</code> calls.</p>
+<ul>
+<li><strong>pbp</strong> (<code>DataFrame</code>): every regular-season play of the relevant games (not only fourth downs), because the punt landing spot is read from the next snap. Needs the columns in <code>fourth_down.modeling_data.PBP_COLUMNS</code>.</li>
+<li><strong>ratings</strong> (<code>DataFrame</code>): <code>season</code>, <code>week</code>, <code>team</code>, <code>offensive_epa_per_play</code>, <code>defensive_epa_allowed_per_play</code>.</li>
+<li><strong>Returns</strong> one row per clean executed fourth-down decision, sorted by season and play key.</li>
+<li><strong>Assumptions and checks</strong>: keeps runs, passes, punts, and field goals without penalties, deleted plays, or aborted snaps, minus five reviewed exclusions. Raises <code>ValueError</code> if action flags disagree with play type, conversion flags are contradictory, a field goal lacks a result, or any pre-snap feature or rating is missing.</li>
+</ul>
+</section>
+<section id="pre_play_features" class="level3">
+<h3 class="anchored" data-anchor-id="pre_play_features"><code>PRE_PLAY_FEATURES</code></h3>
+<p>Tuple of the twelve columns known before the snap: distance, field position, goal-to-go, quarter, clocks, score, timeouts, home field, and both team ratings. Outcome columns (<code>decision</code>, <code>converted</code>, <code>fg_made</code>, <code>punt_*</code>, <code>observed_epa</code>) are deliberately excluded.</p>
+</section>
+<section id="audit_pff_crosswalkpff-pbp" class="level3">
+<h3 class="anchored" data-anchor-id="audit_pff_crosswalkpff-pbp"><code>audit_pff_crosswalk(pff, pbp)</code></h3>
+<p>Optional local audit that matches restricted PFF rows to nflverse by game and GSIS play ID and reports disagreements. <strong>Returns</strong> a DataFrame that can contain restricted PFF identifiers; keep it out of public releases.</p>
+</section>
+</section>
+<section id="field-position-and-situations" class="level2">
+<h2 class="anchored" data-anchor-id="field-position-and-situations">Field position and situations</h2>
+<section id="field_position_to_yardline_100side-yard_line" class="level3">
+<h3 class="anchored" data-anchor-id="field_position_to_yardline_100side-yard_line"><code>field_position_to_yardline_100(side, yard_line)</code></h3>
+<p>Convert sideline language to the package convention. <strong>side</strong> is <code>"own"</code> or <code>"opp"</code>; <strong>yard_line</strong> is 1–50. <strong>Returns</strong> <code>int</code>. Raises <code>ValueError</code> for invalid inputs.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>field_position_to_yardline_100(<span class="st">"own"</span>, <span class="dv">25</span>)   <span class="co"># 75</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="yardline_100_to_field_positionyardline_100" class="level3">
+<h3 class="anchored" data-anchor-id="yardline_100_to_field_positionyardline_100"><code>yardline_100_to_field_position(yardline_100)</code></h3>
+<p>Inverse of the above. <strong>Returns</strong> <code>"Own 25"</code>, <code>"Opp 25"</code>, or <code>"Midfield"</code>.</p>
+</section>
+<section id="situationydstogo-yardline_100-qtr-quarter_seconds_remaining-score_differential-..." class="level3">
+<h3 class="anchored" data-anchor-id="situationydstogo-yardline_100-qtr-quarter_seconds_remaining-score_differential-..."><code>Situation(ydstogo, yardline_100, qtr, quarter_seconds_remaining, score_differential, ...)</code></h3>
+<p>Dataclass describing one fourth down entered by a user. Optional fields: <code>posteam_timeouts_remaining</code> and <code>defteam_timeouts_remaining</code> (default 3), <code>offense_is_home</code> (1), <code>offensive_epa_per_play</code> and <code>defensive_epa_allowed_per_play</code> (0.0, roughly league average).</p>
+<ul>
+<li><code>.problems()</code> returns a list of readable reasons the situation is impossible or unsupported (yards to gain beyond the goal line, overtime, clock outside 0–900 seconds, and so on). An empty list means it is valid.</li>
+<li><code>.to_frame()</code> returns a one-row DataFrame with all pre-snap and derived features, ready for <code>predict_actions</code>. Raises <code>ValueError</code> if <code>problems()</code> is not empty.</li>
+</ul>
+</section>
+<section id="add_model_featuresplays" class="level3">
+<h3 class="anchored" data-anchor-id="add_model_featuresplays"><code>add_model_features(plays)</code></h3>
+<p>Return a copy with <code>half_seconds_remaining</code> and <code>kick_distance</code> (<code>yardline_100 + 17</code>).</p>
+</section>
+<section id="model_cohortplays-exclude_garbage_timetrue" class="level3">
+<h3 class="anchored" data-anchor-id="model_cohortplays-exclude_garbage_timetrue"><code>model_cohort(plays, exclude_garbage_time=True)</code></h3>
+<p>Keep quarters 1–4 and, by default, drop garbage time (offense trailing by 17+ with five minutes or less left). Adds derived features. <strong>Returns</strong> <code>DataFrame</code>.</p>
+</section>
+</section>
+<section id="historical-summaries" class="level2">
+<h2 class="anchored" data-anchor-id="historical-summaries">Historical summaries</h2>
+<section id="summarize_decision_ratesplays-groups" class="level3">
+<h3 class="anchored" data-anchor-id="summarize_decision_ratesplays-groups"><code>summarize_decision_rates(plays, *groups)</code></h3>
+<p>Count plays, go-for-it attempts, and conversions within the grouping columns.</p>
+<ul>
+<li><strong>Returns</strong> a DataFrame indexed by the groups with <code>plays</code>, <code>attempts</code>, <code>conversions</code>, <code>go_rate</code> (attempts ÷ plays), and <code>conversion_rate</code> (conversions ÷ attempts, missing when a group has no attempts).</li>
+</ul>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>summarize_decision_rates(plays, <span class="st">"season"</span>, <span class="st">"ydstogo"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="group_field_positionyardline_100" class="level3">
+<h3 class="anchored" data-anchor-id="group_field_positionyardline_100"><code>group_field_position(yardline_100)</code></h3>
+<p>Bin a <code>yardline_100</code> Series into four field-position bands (opponent 1–20, opponent 21–40, midfield from own 40 to opponent 41, own 1–39). <strong>Returns</strong> a categorical Series.</p>
+</section>
+<section id="wilson_intervalsuccesses-trials-z1.96" class="level3">
+<h3 class="anchored" data-anchor-id="wilson_intervalsuccesses-trials-z1.96"><code>wilson_interval(successes, trials, z=1.96)</code></h3>
+<p>Wilson score interval for proportions. Accepts scalars or arrays. <strong>Returns</strong> <code>(lower, upper)</code> arrays, missing where <code>trials</code> is 0. Assumes independent trials, so intervals are somewhat narrow when plays cluster within games.</p>
+</section>
+<section id="team_go_over_expectedplays-go_probability-teamposteam" class="level3">
+<h3 class="anchored" data-anchor-id="team_go_over_expectedplays-go_probability-teamposteam"><code>team_go_over_expected(plays, go_probability, team="posteam")</code></h3>
+<p>Compare each team’s attempts with those expected from a league-typical go probability for each play.</p>
+<ul>
+<li><strong>go_probability</strong>: array aligned with <code>plays</code>, for example <code>p_go_for_it</code> from <code>fourth_down.models.out_of_season_decision_probabilities(plays)</code>.</li>
+<li><strong>Returns</strong> one row per team with <code>plays</code>, <code>attempts</code>, <code>expected_attempts</code>, <code>go_rate</code>, <code>expected_rate</code>, <code>go_over_expected_pp</code>, and <code>standard_error_pp</code>, sorted from most to least aggressive. Positive values mean more aggressive than comparable situations predict; they do not show whether the decisions were good.</li>
+</ul>
+</section>
+</section>
+<section id="models-and-predictions" class="level2">
+<h2 class="anchored" data-anchor-id="models-and-predictions">Models and predictions</h2>
+<section id="fit_outcome_modelsplays-seasons2023-2024-selectionnone-seed42" class="level3">
+<h3 class="anchored" data-anchor-id="fit_outcome_modelsplays-seasons2023-2024-selectionnone-seed42"><code>fit_outcome_models(plays, seasons=(2023, 2024), selection=None, seed=42)</code></h3>
+<p>Fit the frozen model choices (<code>fourth_down.models.SELECTED_MODELS</code>) on the regulation cohort from <code>seasons</code>.</p>
+<ul>
+<li><strong>Returns</strong> a <code>FourthDownModels</code> bundle with:
+<ul>
+<li><code>models</code>: fitted scikit-learn pipelines for <code>conversion</code>, <code>field_goal</code>, <code>punt_spot</code>, <code>decision</code>, and the EPA components <code>go_success</code>, <code>go_failure</code>, <code>fg_made</code>, <code>fg_missed</code>, and <code>punt</code>.</li>
+<li><code>training</code>: the training rows used for support counts.</li>
+<li><code>punt_residual_quantiles</code>: the 10th, 50th, and 90th percentile residuals for punt ranges.</li>
+<li><code>max_kick_distance</code>: the longest field goal attempted in training.</li>
+</ul></li>
+<li>The default seasons keep 2025 out of sample. The app refits on 2023–2025 after evaluation.</li>
+</ul>
+</section>
+<section id="predict_actionsbundle-situations" class="level3">
+<h3 class="anchored" data-anchor-id="predict_actionsbundle-situations"><code>predict_actions(bundle, situations)</code></h3>
+<p>Predict outcomes and expected EPA for each row.</p>
+<ul>
+<li><strong>situations</strong>: DataFrame with pre-snap and derived features (from <code>Situation.to_frame()</code> or <code>model_cohort</code>).</li>
+<li><strong>Returns</strong> one row per situation:
+<ul>
+<li><code>conversion_probability</code> and <code>fg_probability</code> (missing beyond the longest kick in training)</li>
+<li><code>punt_spot</code>, <code>punt_spot_p10</code>, and <code>punt_spot_p90</code>: the receiving team’s <code>yardline_100</code></li>
+<li><code>epa_go_for_it</code> = p × <code>epa_go_success</code> + (1 − p) × <code>epa_go_failure</code></li>
+<li><code>epa_field_goal</code> = q × <code>epa_fg_made</code> + (1 − q) × <code>epa_fg_missed</code></li>
+<li><code>epa_punt</code>: average realized punt EPA, which already averages over touchbacks, returns, and blocks</li>
+<li><code>go_breakeven_probability</code></li>
+<li><code>historical_&lt;action&gt;_share</code>: what a league-typical coach historically chose</li>
+</ul></li>
+<li><strong>Assumption</strong>: EPA for an outcome is learned only from plays where that action was chosen, so values for rarely chosen actions are extrapolations. Check <code>support_counts</code>.</li>
+</ul>
+</section>
+<section id="recommendbundle-situation_row-prediction" class="level3">
+<h3 class="anchored" data-anchor-id="recommendbundle-situation_row-prediction"><code>recommend(bundle, situation_row, prediction)</code></h3>
+<p>Turn one prediction into a recommendation with caveats.</p>
+<ul>
+<li><strong>Returns</strong> a <code>dict</code> with:
+<ul>
+<li><code>action</code>: <code>"go_for_it"</code>, <code>"field_goal"</code>, <code>"punt"</code>, or <code>None</code> when evidence is insufficient</li>
+<li><code>margin</code>: expected points over the next-best supported option</li>
+<li><code>support</code> and <code>supported</code>: comparable attempt counts and the actions that have enough of them</li>
+<li><code>notes</code>: a list of readable caveats</li>
+</ul></li>
+<li><strong>Rules</strong>: an action needs at least 10 comparable historical attempts. There is no recommendation in garbage time or when going for it is unsupported. A margin under 0.2 points is flagged as a toss-up, and late one-score games get a win-probability warning.</li>
+</ul>
+</section>
+<section id="support_countstraining-yardline_100-ydstogo" class="level3">
+<h3 class="anchored" data-anchor-id="support_countstraining-yardline_100-ydstogo"><code>support_counts(training, yardline_100, ydstogo)</code></h3>
+<p>Count comparable historical attempts. Go for it counts attempts within 10 yards of field position and a similar distance. Kicks count attempts within 5 yards. <strong>Returns</strong> a <code>dict</code>.</p>
+</section>
+</section>
+<section id="evaluation" class="level2">
+<h2 class="anchored" data-anchor-id="evaluation">Evaluation</h2>
+<section id="compare_candidatesplays-train_seasons2023-eval_seasons2024-modelsnone-seed42" class="level3">
+<h3 class="anchored" data-anchor-id="compare_candidatesplays-train_seasons2023-eval_seasons2024-modelsnone-seed42"><code>compare_candidates(plays, train_seasons=(2023,), eval_seasons=(2024,), models=None, seed=42)</code></h3>
+<p>Fit every candidate model on <code>train_seasons</code> and score it on <code>eval_seasons</code>. <strong>Returns</strong> a long DataFrame with one row per model and candidate:</p>
+<ul>
+<li><strong>Binary outcomes</strong>: log loss, Brier score, ROC-AUC, observed and mean predicted rates</li>
+<li><strong>Regressions</strong>: MAE, RMSE, and R²</li>
+<li><strong>Decision model</strong>: log loss and accuracy</li>
+</ul>
+<p>Use the defaults for model selection and <code>(2023, 2024)</code> → <code>(2025,)</code> for the final check.</p>
+</section>
+<section id="probability_metricsy_true-probability" class="level3">
+<h3 class="anchored" data-anchor-id="probability_metricsy_true-probability"><code>probability_metrics(y_true, probability)</code></h3>
+<p>Log loss, Brier score, ROC-AUC, sample size, and observed vs.&nbsp;mean predicted rate for a binary outcome. <strong>Returns</strong> a <code>dict</code>.</p>
+</section>
+<section id="calibration_tabley_true-probability-n_bins10" class="level3">
+<h3 class="anchored" data-anchor-id="calibration_tabley_true-probability-n_bins10"><code>calibration_table(y_true, probability, n_bins=10)</code></h3>
+<p>Quantile-binned mean predicted probability vs.&nbsp;observed rate with binomial standard errors. <strong>Returns</strong> a <code>DataFrame</code>.</p>
+</section>
+<section id="evaluate_action_valuesbundle-plays" class="level3">
+<h3 class="anchored" data-anchor-id="evaluate_action_valuesbundle-plays"><code>evaluate_action_values(bundle, plays)</code></h3>
+<p>For each action, compare predicted EPA of the action actually taken with realized EPA, against a mean-only baseline. Only the factual action can be checked, because outcomes of untaken actions are never observed.</p>
+</section>
+</section>
+<section id="visualization" class="level2">
+<h2 class="anchored" data-anchor-id="visualization">Visualization</h2>
+<section id="football_field_figureyardline_100-ydstogo-punt_spotnone-punt_rangenone-offenseoffense-defensedefense-height380" class="level3">
+<h3 class="anchored" data-anchor-id="football_field_figureyardline_100-ydstogo-punt_spotnone-punt_rangenone-offenseoffense-defensedefense-height380"><code>football_field_figure(yardline_100, ydstogo, punt_spot=None, punt_range=None, offense="Offense", defense="Defense", height=380)</code></h3>
+<p>Plotly field diagram with the offense moving left to right. It shows end zones, yard lines, the ball, the line of scrimmage, the line to gain, and optionally the predicted punt spot and range (receiving team’s <code>yardline_100</code>). <strong>Returns</strong> a <code>plotly.graph_objects.Figure</code>.</p>
+</section>
+</section>
+<section id="command-line-scripts" class="level2">
+<h2 class="anchored" data-anchor-id="command-line-scripts">Command-line scripts</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Script</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>scripts/acquisition/build_team_strength.py</code></td>
+<td>Rebuild <code>team_strength.csv</code> from nflverse 2022–2025.</td>
+</tr>
+<tr class="even">
+<td><code>scripts/acquisition/build_modeling_data.py</code></td>
+<td>Download nflverse snapshots and build the analysis dataset (<code>--pff</code> runs the optional local audit).</td>
+</tr>
+<tr class="odd">
+<td><code>scripts/analysis/compare_short_yardage.py</code></td>
+<td>Fourth-and-1 vs.&nbsp;fourth-and-2 comparison with game-bootstrap intervals (2023–2024).</td>
+</tr>
+<tr class="even">
+<td><code>scripts/analysis/model_conversion_probability.py</code></td>
+<td>Bryson’s original tuned random-forest conversion experiment.</td>
+</tr>
+<tr class="odd">
+<td><code>scripts/analysis/evaluate_models.py</code></td>
+<td>Model selection on 2024 and the frozen 2025 evaluation; writes <code>results/</code>.</td>
+</tr>
+<tr class="even">
+<td><code>scripts/analysis/run_rfphate.py</code></td>
+<td>RF-PHATE embedding (optional <code>rfphate</code> dependency group).</td>
+</tr>
+</tbody>
+</table>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/jackson-justice\.github\.io\/fourth-down-lab\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>BYU STAT 386 final project · Jackson Justice and Bryson Evans · Data: nflverse (CC BY 4.0)</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
