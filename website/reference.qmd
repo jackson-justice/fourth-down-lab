@@ -178,7 +178,7 @@ For each action, compare predicted EPA of the action actually taken with realize
 
 ## Visualization
 
-### `football_field_figure(yardline_100, ydstogo, punt_spot=None, punt_range=None, offense="Offense", defense="Defense", height=230)`
+### `football_field_figure(yardline_100, ydstogo, punt_spot=None, punt_range=None, offense="Offense", defense="Defense", height=380)`
 
 Plotly field diagram with the offense moving left to right. It shows end zones, yard lines, the ball, the line of scrimmage, the line to gain, and optionally the predicted punt spot and range (receiving team's `yardline_100`). **Returns** a `plotly.graph_objects.Figure`.
 
